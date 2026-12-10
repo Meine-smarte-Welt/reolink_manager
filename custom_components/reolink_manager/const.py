@@ -1,10 +1,10 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 0e43327ae54bbeaec6c1fb4696199aa653f81e5ebff1e3170b1f8f2f721cac2d
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): c6ce0d85c32c02f64039897aa8e9f784b55f6773da51e73aece78669099dc11d
 """Konstanten des Reolink Managers."""
 from __future__ import annotations
 
 DOMAIN = "reolink_manager"
 NAME = "Reolink Manager"
-VERSION = "0.0.4"
+VERSION = "0.0.5"
 GITHUB_REPO = "meine-smarte-welt/reolink_manager"
 GITHUB_URL = f"https://github.com/{GITHUB_REPO}"
 REOLINK_DOMAIN = "reolink"
@@ -51,8 +51,9 @@ DETECTION_KINDS = [
 # Von Thorsten bestätigt (2026-11-09, Version 0.0.2): standardmäßig aktiv, kein Schalter.
 CHECKED_FEATURES = ("overview", "sensors", "events")
 
-# Experimentelle Funktionen (Regeln 07, Abschnitt 2). Alles Neue ist zuerst
-# experimentell und standardmäßig ausgeblendet, bis Thorsten es bestätigt.
+# Experimentelle Funktionen (Regelwerk 12, Teil 0.5 und 0.10): immer aktiv und sichtbar, nur gekennzeichnet,
+# bis eine Rückmeldung „funktioniert“ vorliegt. Die Liste ist gleich der Registry der Karte und EXPERIMENTELL.md.
+# Die ersten sechs Schlüssel steuern Teile der Ansicht, die übrigen haben keinen eigenen Schalter.
 EXPERIMENTAL_FEATURES: dict[str, dict[str, str]] = {
     "controls": {"since": "0.0.1", "icon": "mdi:tune-variant"},
     "ptz": {"since": "0.0.1", "icon": "mdi:pan"},
@@ -60,6 +61,14 @@ EXPERIMENTAL_FEATURES: dict[str, dict[str, str]] = {
     "live": {"since": "0.0.2", "icon": "mdi:video-outline"},
     "gallery": {"since": "0.0.2", "icon": "mdi:filmstrip"},
     "push": {"since": "0.0.2", "icon": "mdi:cellphone-message"},
+    "update_check": {"since": "0.0.1", "icon": "mdi:github"},
+    "lovelace_resource": {"since": "0.0.1", "icon": "mdi:file-code-outline"},
+    "hd_download": {"since": "0.0.4", "icon": "mdi:download"},
+    "push_time": {"since": "0.0.4", "icon": "mdi:clock-outline"},
+    "storage_enable": {"since": "0.0.4", "icon": "mdi:sd"},
+    "iconset": {"since": "0.0.4", "icon": "mdi:image-outline"},
+    "reolink_entries": {"since": "0.0.4", "icon": "mdi:format-list-checks"},
+    "fast_updates": {"since": "0.0.5", "icon": "mdi:speedometer"},
 }
 
 # Automatisch angelegtes Dashboard mit der Karte, Ziel des Tipps auf die Push-Nachricht.
@@ -83,10 +92,17 @@ GALLERY_CACHE_SECONDS = 60
 GALLERY_TIMEOUT = 25
 
 FLUSH_DELAY = 0.5
+# Höchstens so oft (Sekunden) wird eine Änderung an die Karten geschickt, auch bei Dauerbewegung
+FLUSH_MIN_INTERVAL = 1.0
 RESCAN_DELAY = 5
 QUIET_SECONDS = 60
 EVENT_LOG_SIZE = 100
 UPDATE_CHECK_INTERVAL_HOURS = 12
+
+# Links für Einrichtung und Optionen (Regelwerk 12, Teil 0.13)
+FEEDBACK_URL = "https://feedback.meinesmartewelt.de/"
+YOUTUBE_SUB_URL = "https://www.youtube.com/@meinesmartewelt?sub_confirmation=1"
+LINKTREE_URL = "https://meinesmartewelt.de/linktree"
 
 # Ereignisse auf dem Home-Assistant-Bus
 EVENT_NAMES = {

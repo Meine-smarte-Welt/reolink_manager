@@ -1,8 +1,7 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): ae41eca71dc86d7e4df895184a90933de36a2762392addead5a39555d8349411
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 8e719becc097d1bbe39f1c4e16558db637d2159a8a2711ddc110dda89c93cea3
 # Beispiel: reine Anzeige für Familienmitglieder (keine Bedienelemente).
 type: custom:reolink-manager-card
 title: Kameras
-show_experimental: true
 read_only: true
 show_controls: false
 show_hub: false

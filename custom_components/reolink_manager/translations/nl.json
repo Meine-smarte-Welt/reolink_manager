@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Reolink Manager instellen",
-        "description": "Kies de items van de officiële Reolink-integratie (bijvoorbeeld je Home Hub) die Reolink Manager moet beheren. De manager leest alleen wat Home Assistant al van Reolink kent en praat nooit zelf met de camera's.",
+        "description": "Kies de items van de officiële Reolink-integratie (bijvoorbeeld je Home Hub) die Reolink Manager moet beheren. De manager leest alleen wat Home Assistant al van Reolink kent en praat nooit zelf met de camera's.\n\nExperimentele functies zijn altijd actief en in de kaart gemarkeerd met „Experimenteel”. Feedback of een wens: [feedback.meinesmartewelt.de]({feedback})\n\n[Abonneren op YouTube]({youtube}) · [Meine smarte Welt steunen]({linktree})",
         "data": {
           "reolink_entries": "Reolink-items"
         },
@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Reolink Manager",
-        "description": "Geïnstalleerde versie: {version}\n{update_info}",
+        "description": "Geïnstalleerde versie: {version}\n{update_info}\n\nExperimentele functies zijn altijd actief en in de kaart gemarkeerd met „Experimenteel”. Feedback of een wens: [feedback.meinesmartewelt.de]({feedback})\n\n[Abonneren op YouTube]({youtube}) · [Meine smarte Welt steunen]({linktree})",
         "data": {
           "reolink_entries": "Reolink-items (hubs, NVR's, camera's)",
           "devices": "Camera's en apparaten",
@@ -44,7 +44,7 @@
           "battery_critical": "Batterij kritiek vanaf (%)",
           "offline_delay": "Offline-melding na (seconden)",
           "events_enabled": "Gebeurtenissen verzenden",
-          "experimental_enabled": "Experimentele functies tonen"
+          "gallery_count": "Aantal galerijvideo's per camera"
         },
         "data_description": {
           "reolink_entries": "Hier kun je verkeerd gekozen items (herkenbaar aan het IP-adres) weer uitschakelen. Uitgeschakelde apparaten verdwijnen uit de kaart. Minstens één item.",
@@ -54,19 +54,7 @@
           "battery_critical": "Vanaf dit niveau geldt de batterij als kritiek (hoogstens zo hoog als \"laag\").",
           "offline_delay": "Accu-camera's haken soms kort af. De gebeurtenis \"offline\" komt pas na deze tijd. 0 = direct.",
           "events_enabled": "Verstuurt Home Assistant-gebeurtenissen zoals reolink_manager_device_offline.",
-          "experimental_enabled": "Hoofdschakelaar. Experimentele functies zijn ongetest. Bij „Aan” volgt een tweede stap waarin je losse functies kiest."
-        }
-      },
-      "experimental": {
-        "title": "Experimentele functies",
-        "description": "Deze functies zijn ongetest. Kies wat je wilt testen. Live-beeld en galerij kunnen accu-camera's wekken. De smartphones voor pushmeldingen kies je in de kaart onder Instellingen.",
-        "data": {
-          "experimental_features": "Experimentele functies",
-          "gallery_count": "Aantal galerijvideo's per camera"
-        },
-        "data_description": {
-          "experimental_features": "Alleen werkzaam als de hoofdschakelaar aan staat.",
-          "gallery_count": "De nieuwste opnames in lage resolutie worden geladen (1 tot 20)."
+          "gallery_count": "De nieuwste opnames worden in lage resolutie geladen (1 tot 20). Live-beeld en galerij kunnen accucamera's wekken."
         }
       }
     },
@@ -88,16 +76,6 @@
         "visitor": "Bezoeker (deurbel)",
         "baby_cry": "Babygehuil",
         "bicycle": "Fiets"
-      }
-    },
-    "experimental_features": {
-      "options": {
-        "controls": "Bediening: schakelaars en keuzelijsten (schrijft)",
-        "ptz": "PTZ-bediening (schrijft)",
-        "refresh": "Camera verversen en wekken (schrijft)",
-        "live": "Live-beeld in de camera-popup (kan accu-camera's wekken)",
-        "gallery": "Galerij: nieuwste opnames per camera",
-        "push": "Pushmelding met beeld bij detectie"
       }
     }
   },

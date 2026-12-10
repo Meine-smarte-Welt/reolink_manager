@@ -1,6 +1,6 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 71ffb14018aa9e526d3d1662fce3fc0acc7292fbe53673b53950d3f1180ddba5
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): fc242adaef904c12ce838ebe4ba54a8389825b1a5daf8319283bb87d0bf8644b
 /* Reolink Manager – Karte für Home Assistant (Meine smarte Welt) */
-const CARD_VERSION = "0.0.4";
+const CARD_VERSION = "0.0.5";
 const TAG = "reolink-manager-card";
 const WS = "reolink_manager";
 const DEEP_LIVE_MAX_AGE = 90; // Sekunden: jünger = Livebild, älter = passende Aufnahme aus der Galerie
@@ -40,10 +40,6 @@ const DET_ICON = {
 };
 const PTZ_SPEEDS = { slow: 5, mid: 15, fast: 32 };
 const KIND_ICON = { camera: "mdi:cctv", hub: "mdi:router-wireless", chime: "mdi:bell-ring" };
-const EXP_ICON = {
-  controls: "mdi:tune-variant", ptz: "mdi:pan", refresh: "mdi:sync",
-  live: "mdi:video-outline", gallery: "mdi:filmstrip", push: "mdi:cellphone-message",
-};
 
 const COLOR_CONFIG_KEYS = {
   tab_active: { cssVar: "--rm-color-tab-active", fallback: "var(--primary-color, #03a9f4)" },
@@ -64,12 +60,16 @@ const DEFAULTS = {
   title: "Reolink Manager", show_title: true, entry_id: "", default_tab: "cameras", max_rows: 50, zoom: 100,
   show_stats: true, show_search: true, show_filter_bar: true, default_sort: "name",
   show_col_model: true, show_col_hub: true, show_col_battery: true, show_col_wifi: true, show_col_last: true,
-  read_only: false, show_experimental: false, live_auto: true, show_icon: true, icon: "",
+  read_only: false, live_auto: true, show_icon: true, icon: "",
 };
 TAB_ORDER.forEach((k) => { DEFAULTS[`show_${k}`] = true; });
 
 const I18N = {
   de: {
+    acc_feedback: "Rückmeldung und Wunsch",
+    feedback_hint: "Fehler gefunden oder eine Idee? Das Fenster öffnet feedback.meinesmartewelt.de, gesendet wird erst mit „Absenden“.",
+    exp_call: "{n} Funktionen sind noch experimentell und trotzdem aktiv. Fahr mit der Maus über das orange „Experimentell“ (am Handy antippen) und wähle ✓ (funktioniert) oder ✕ (Fehler). Gesendet wird erst nach „Senden“.",
+    exp_given: "Rückmeldung gegeben",
     tab_cameras: "Kameras", tab_battery: "Batterie", tab_detections: "Erkennungen", tab_updates: "Updates",
     tab_storage: "Speicher", tab_controls: "Steuerung", tab_hub: "Hub", tab_bridge: "Einstellungen",
     stat_total: "Gesamt", stat_offline: "Offline", stat_battery: "Batterie niedrig", stat_updates: "Updates",
@@ -77,7 +77,7 @@ const I18N = {
     status_online: "Online", status_offline: "Offline", status_privacy: "Privatmodus", status_unknown: "Unbekannt",
     kind_camera: "Kamera", kind_hub: "Hub", kind_chime: "Gong",
     badge_sleeping: "Schläft", badge_update: "Update", badge_detecting: "Erkennung", badge_low: "Akku niedrig",
-    badge_critical: "Akku kritisch", badge_experimental: "Experimentell",
+    badge_critical: "Akku kritisch",
     det_motion: "Bewegung", det_person: "Person", det_vehicle: "Fahrzeug", det_pet: "Haustier", det_animal: "Tier",
     det_face: "Gesicht", det_package: "Paket", det_visitor: "Besucher", det_baby_cry: "Babyschreien", det_bicycle: "Fahrrad",
     det_active: "aktiv", det_idle: "ruhig",
@@ -86,8 +86,6 @@ const I18N = {
     more_rows: "… {n} weitere (max_rows)", connecting: "Verbinde mit dem Reolink Manager …",
     err_connection: "Keine Verbindung zum Reolink Manager: {e}",
     warn_reolink: "Reolink-Eintrag „{t}“ ist nicht geladen ({s}).",
-    hint_experimental_off: "Experimentelle Funktionen sind ausgeschaltet. Einschalten: Einstellungen → Geräte & Dienste → Reolink Manager → Konfigurieren → „Experimentelle Funktionen anzeigen“ und Funktionen wählen. In der Karte: Editor → Experimentell.",
-    hint_card_exp_off: "Im Backend sind experimentelle Funktionen aktiv, in dieser Karte aber ausgeblendet. Editor → Experimentell → „Experimentelle Funktionen anzeigen“.",
     battery_state_charging: "lädt", battery_state_discharging: "entlädt", battery_state_charge_complete: "voll",
     wifi: "WLAN", storage: "Speicher", temperature: "Temperatur", last_change: "Zuletzt geändert",
     sleeping: "Schläft", awake: "Wach", unknown: "unbekannt",
@@ -124,23 +122,20 @@ const I18N = {
     events_empty: "Seit dem Start gab es keine Ereignisse.",
     ev_offline: "offline", ev_online: "wieder online", ev_battery_low: "Batterie niedrig",
     ev_battery_critical: "Batterie kritisch", ev_update_available: "Update verfügbar",
-    exp_state_on: "aktiv", exp_state_off: "aus",
-    exp_controls: "Steuerung (schreibt)", exp_ptz: "PTZ (schreibt)", exp_refresh: "Aktualisieren/Wecken (schreibt)",
-    exp_intro: "Diese Funktionen sind ungeprüft. Sie sind nur sichtbar, wenn der Hauptschalter und die jeweilige Funktion eingeschaltet sind.",
     resp_ok: "Erledigt", resp_error: "Fehlgeschlagen: {e}",
     err_experimental_disabled: "Funktion ist experimentell und nicht aktiviert", err_unknown_entity: "Entität wird nicht verwaltet",
     err_unknown_device: "Gerät wird nicht verwaltet", err_not_allowed: "Aktion nicht erlaubt", err_bad_value: "Ungültiger Wert",
     err_call_failed: "Home Assistant hat den Aufruf abgelehnt", err_no_admin: "Nur Administratoren dürfen das",
     ed_title: "Titel", ed_show_title: "Titel anzeigen", ed_entry_id: "Eintrags-ID (nur bei mehreren Einträgen)",
     ed_group_categories: "Kategorien", ed_group_display: "Darstellung", ed_group_columns: "Spalten",
-    ed_group_edit: "Bearbeiten", ed_group_colors: "Farben", ed_group_experimental: "Experimentell",
+    ed_group_edit: "Bearbeiten", ed_group_colors: "Farben",
     ed_show_cat: "Kategorie „{c}“ anzeigen", ed_default_tab: "Starttab", ed_max_rows: "Maximale Zeilen",
     ed_zoom: "Zoom (%)", ed_show_stats: "Statistik-Chips anzeigen", ed_show_search: "Suchfeld anzeigen",
     ed_show_filter_bar: "Filter- und Sortierleiste anzeigen", ed_default_sort: "Standard-Sortierung",
     ed_col_model: "Spalte Modell", ed_col_hub: "Spalte Hub", ed_col_battery: "Spalte Batterie",
     ed_col_wifi: "Spalte WLAN", ed_col_last: "Spalte Zuletzt geändert",
-    ed_read_only: "Nur lesen (alle Bedienelemente ausblenden)", ed_show_experimental: "Experimentelle Funktionen anzeigen",
-    ed_exp_hint: "Ungeprüfte Funktionen. Im Backend müssen sie zusätzlich in den Optionen eingeschaltet sein.",
+    ed_read_only: "Nur lesen (alle Bedienelemente ausblenden)",
+    ed_exp_hint: "Experimentelle Funktionen sind immer aktiv und mit „Experimentell“ gekennzeichnet. Die Liste steht in der Karte unter Einstellungen.",
     ed_version: "Karte {c} · Integration {i}", ed_version_unknown: "Karte {c} · Integration nicht erreichbar",
     ed_update_warn: "Neue Version {v} verfügbar. Aktualisiere über HACS.", ed_mismatch_warn: "Karte und Integration haben unterschiedliche Versionen. Browser-Cache leeren (Strg+F5).",
     ed_colors_reset: "Alle Farben zurücksetzen", ed_colors_hint: "Leer = Theme-Standard. Erlaubt: Hex, rgb(), hsl(), var(--…).",
@@ -148,7 +143,6 @@ const I18N = {
     ed_color_error: "Fehler (rot)", ed_color_info: "Info (blau)", ed_color_row_icon: "Zeilensymbole (alle)",
     ed_color_live_banner: "Live-Banner", ed_color_icon: "Symbolfarbe {c}",
     tab_gallery: "Galerie",
-    exp_live: "Live-Bild (weckt Akku-Kameras)", exp_gallery: "Galerie der Aufnahmen", exp_push: "Push-Nachricht mit Bild",
     acc_live: "Live-Bild", live_refresh: "Standbild aktualisieren", live_start: "Live-Stream starten", live_stop: "Stream beenden",
     live_loading: "Lade Bild …", live_stream_loading: "Starte Stream …", live_error: "Bild nicht verfügbar", live_unavailable: "Kamera nicht erreichbar",
     live_battery_hint: "Akku-Kamera: Ein Bild weckt die Kamera und verbraucht Batterie.", live_stream_failed: "Stream konnte nicht gestartet werden, zeige Einzelbilder.",
@@ -177,6 +171,10 @@ const I18N = {
     ed_live_auto: "Standbild beim Öffnen des Popups automatisch laden",
   },
   en: {
+    acc_feedback: "Feedback and wishes",
+    feedback_hint: "Found a bug or have an idea? The window opens feedback.meinesmartewelt.de, nothing is sent before you press “Submit”.",
+    exp_call: "{n} features are still experimental but active. Hover over the orange “Experimental” (tap on a phone) and choose ✓ (works) or ✕ (problem). Nothing is sent before “Send”.",
+    exp_given: "Feedback given",
     tab_cameras: "Cameras", tab_battery: "Battery", tab_detections: "Detections", tab_updates: "Updates",
     tab_storage: "Storage", tab_controls: "Controls", tab_hub: "Hub", tab_bridge: "Settings",
     stat_total: "Total", stat_offline: "Offline", stat_battery: "Battery low", stat_updates: "Updates",
@@ -184,7 +182,7 @@ const I18N = {
     status_online: "Online", status_offline: "Offline", status_privacy: "Privacy mode", status_unknown: "Unknown",
     kind_camera: "Camera", kind_hub: "Hub", kind_chime: "Chime",
     badge_sleeping: "Sleeping", badge_update: "Update", badge_detecting: "Detection", badge_low: "Battery low",
-    badge_critical: "Battery critical", badge_experimental: "Experimental",
+    badge_critical: "Battery critical",
     det_motion: "Motion", det_person: "Person", det_vehicle: "Vehicle", det_pet: "Pet", det_animal: "Animal",
     det_face: "Face", det_package: "Package", det_visitor: "Visitor", det_baby_cry: "Baby crying", det_bicycle: "Bicycle",
     det_active: "active", det_idle: "idle",
@@ -193,8 +191,6 @@ const I18N = {
     more_rows: "… {n} more (max_rows)", connecting: "Connecting to Reolink Manager …",
     err_connection: "No connection to Reolink Manager: {e}",
     warn_reolink: "Reolink entry \"{t}\" is not loaded ({s}).",
-    hint_experimental_off: "Experimental features are switched off. Enable them: Settings → Devices & services → Reolink Manager → Configure → \"Show experimental features\" and pick features. In the card: editor → Experimental.",
-    hint_card_exp_off: "Experimental features are active in the backend but hidden in this card. Editor → Experimental → \"Show experimental features\".",
     battery_state_charging: "charging", battery_state_discharging: "discharging", battery_state_charge_complete: "full",
     wifi: "Wi-Fi", storage: "Storage", temperature: "Temperature", last_change: "Last changed",
     sleeping: "Sleeping", awake: "Awake", unknown: "unknown",
@@ -231,23 +227,20 @@ const I18N = {
     events_empty: "No events since start.",
     ev_offline: "offline", ev_online: "back online", ev_battery_low: "battery low",
     ev_battery_critical: "battery critical", ev_update_available: "update available",
-    exp_state_on: "active", exp_state_off: "off",
-    exp_controls: "Controls (writes)", exp_ptz: "PTZ (writes)", exp_refresh: "Refresh/wake (writes)",
-    exp_intro: "These features are untested. They are only visible when the master switch and the individual feature are on.",
     resp_ok: "Done", resp_error: "Failed: {e}",
     err_experimental_disabled: "Feature is experimental and not enabled", err_unknown_entity: "Entity is not managed",
     err_unknown_device: "Device is not managed", err_not_allowed: "Action not allowed", err_bad_value: "Invalid value",
     err_call_failed: "Home Assistant rejected the call", err_no_admin: "Administrators only",
     ed_title: "Title", ed_show_title: "Show title", ed_entry_id: "Entry ID (only with several entries)",
     ed_group_categories: "Categories", ed_group_display: "Display", ed_group_columns: "Columns",
-    ed_group_edit: "Editing", ed_group_colors: "Colors", ed_group_experimental: "Experimental",
+    ed_group_edit: "Editing", ed_group_colors: "Colors",
     ed_show_cat: "Show category \"{c}\"", ed_default_tab: "Start tab", ed_max_rows: "Maximum rows",
     ed_zoom: "Zoom (%)", ed_show_stats: "Show statistic chips", ed_show_search: "Show search field",
     ed_show_filter_bar: "Show filter and sort bar", ed_default_sort: "Default sorting",
     ed_col_model: "Model column", ed_col_hub: "Hub column", ed_col_battery: "Battery column",
     ed_col_wifi: "Wi-Fi column", ed_col_last: "Last changed column",
-    ed_read_only: "Read only (hide all controls)", ed_show_experimental: "Show experimental features",
-    ed_exp_hint: "Untested features. They also have to be switched on in the backend options.",
+    ed_read_only: "Read only (hide all controls)",
+    ed_exp_hint: "Experimental features are always active and marked “Experimental”. The list is in the card under Settings.",
     ed_version: "Card {c} · Integration {i}", ed_version_unknown: "Card {c} · Integration not reachable",
     ed_update_warn: "New version {v} available. Update via HACS.", ed_mismatch_warn: "Card and integration have different versions. Clear the browser cache (Ctrl+F5).",
     ed_colors_reset: "Reset all colors", ed_colors_hint: "Empty = theme default. Allowed: hex, rgb(), hsl(), var(--…).",
@@ -255,7 +248,6 @@ const I18N = {
     ed_color_error: "Error (red)", ed_color_info: "Info (blue)", ed_color_row_icon: "Row icons (all)",
     ed_color_live_banner: "Live banner", ed_color_icon: "Icon color {c}",
     tab_gallery: "Gallery",
-    exp_live: "Live view (wakes battery cameras)", exp_gallery: "Recording gallery", exp_push: "Push notification with image",
     acc_live: "Live view", live_refresh: "Refresh still image", live_start: "Start live stream", live_stop: "Stop stream",
     live_loading: "Loading image …", live_stream_loading: "Starting stream …", live_error: "Image not available", live_unavailable: "Camera not reachable",
     live_battery_hint: "Battery camera: an image wakes the camera and uses battery.", live_stream_failed: "Stream could not be started, showing still images.",
@@ -284,6 +276,10 @@ const I18N = {
     ed_live_auto: "Load still image automatically when the popup opens",
   },
   nl: {
+    acc_feedback: "Feedback en wensen",
+    feedback_hint: "Een fout gevonden of een idee? Het venster opent feedback.meinesmartewelt.de, er wordt pas iets verstuurd na „Versturen”.",
+    exp_call: "{n} functies zijn nog experimenteel maar wel actief. Beweeg de muis over het oranje „Experimenteel” (tik op een telefoon) en kies ✓ (werkt) of ✕ (probleem). Er wordt pas iets verstuurd na „Versturen”.",
+    exp_given: "Feedback gegeven",
     tab_cameras: "Camera's", tab_battery: "Batterij", tab_detections: "Detecties", tab_updates: "Updates",
     tab_storage: "Opslag", tab_controls: "Bediening", tab_hub: "Hub", tab_bridge: "Instellingen",
     stat_total: "Totaal", stat_offline: "Offline", stat_battery: "Batterij laag", stat_updates: "Updates",
@@ -291,7 +287,7 @@ const I18N = {
     status_online: "Online", status_offline: "Offline", status_privacy: "Privémodus", status_unknown: "Onbekend",
     kind_camera: "Camera", kind_hub: "Hub", kind_chime: "Gong",
     badge_sleeping: "Slaapt", badge_update: "Update", badge_detecting: "Detectie", badge_low: "Accu laag",
-    badge_critical: "Accu kritiek", badge_experimental: "Experimenteel",
+    badge_critical: "Accu kritiek",
     det_motion: "Beweging", det_person: "Persoon", det_vehicle: "Voertuig", det_pet: "Huisdier", det_animal: "Dier",
     det_face: "Gezicht", det_package: "Pakket", det_visitor: "Bezoeker", det_baby_cry: "Babygehuil", det_bicycle: "Fiets",
     det_active: "actief", det_idle: "rustig",
@@ -300,8 +296,6 @@ const I18N = {
     more_rows: "… {n} meer (max_rows)", connecting: "Verbinden met Reolink Manager …",
     err_connection: "Geen verbinding met Reolink Manager: {e}",
     warn_reolink: "Reolink-item \"{t}\" is niet geladen ({s}).",
-    hint_experimental_off: "Experimentele functies staan uit. Inschakelen: Instellingen → Apparaten en diensten → Reolink Manager → Configureren → \"Experimentele functies tonen\" en functies kiezen. In de kaart: editor → Experimenteel.",
-    hint_card_exp_off: "Experimentele functies zijn in de backend actief, maar in deze kaart verborgen. Editor → Experimenteel → \"Experimentele functies tonen\".",
     battery_state_charging: "laadt", battery_state_discharging: "ontlaadt", battery_state_charge_complete: "vol",
     wifi: "Wifi", storage: "Opslag", temperature: "Temperatuur", last_change: "Laatst gewijzigd",
     sleeping: "Slaapt", awake: "Wakker", unknown: "onbekend",
@@ -338,23 +332,20 @@ const I18N = {
     events_empty: "Sinds de start geen gebeurtenissen.",
     ev_offline: "offline", ev_online: "weer online", ev_battery_low: "batterij laag",
     ev_battery_critical: "batterij kritiek", ev_update_available: "update beschikbaar",
-    exp_state_on: "actief", exp_state_off: "uit",
-    exp_controls: "Bediening (schrijft)", exp_ptz: "PTZ (schrijft)", exp_refresh: "Verversen/wekken (schrijft)",
-    exp_intro: "Deze functies zijn ongetest. Ze zijn alleen zichtbaar als de hoofdschakelaar en de functie zelf aan staan.",
     resp_ok: "Klaar", resp_error: "Mislukt: {e}",
     err_experimental_disabled: "Functie is experimenteel en niet ingeschakeld", err_unknown_entity: "Entiteit wordt niet beheerd",
     err_unknown_device: "Apparaat wordt niet beheerd", err_not_allowed: "Actie niet toegestaan", err_bad_value: "Ongeldige waarde",
     err_call_failed: "Home Assistant heeft de aanroep geweigerd", err_no_admin: "Alleen beheerders",
     ed_title: "Titel", ed_show_title: "Titel tonen", ed_entry_id: "Item-ID (alleen bij meerdere items)",
     ed_group_categories: "Categorieën", ed_group_display: "Weergave", ed_group_columns: "Kolommen",
-    ed_group_edit: "Bewerken", ed_group_colors: "Kleuren", ed_group_experimental: "Experimenteel",
+    ed_group_edit: "Bewerken", ed_group_colors: "Kleuren",
     ed_show_cat: "Categorie \"{c}\" tonen", ed_default_tab: "Starttab", ed_max_rows: "Maximaal aantal rijen",
     ed_zoom: "Zoom (%)", ed_show_stats: "Statistiekchips tonen", ed_show_search: "Zoekveld tonen",
     ed_show_filter_bar: "Filter- en sorteerbalk tonen", ed_default_sort: "Standaardsortering",
     ed_col_model: "Kolom model", ed_col_hub: "Kolom hub", ed_col_battery: "Kolom batterij",
     ed_col_wifi: "Kolom wifi", ed_col_last: "Kolom laatst gewijzigd",
-    ed_read_only: "Alleen lezen (alle bedieningselementen verbergen)", ed_show_experimental: "Experimentele functies tonen",
-    ed_exp_hint: "Ongeteste functies. Ze moeten ook in de backend-opties zijn ingeschakeld.",
+    ed_read_only: "Alleen lezen (alle bedieningselementen verbergen)",
+    ed_exp_hint: "Experimentele functies zijn altijd actief en gemarkeerd met „Experimenteel”. De lijst staat in de kaart onder Instellingen.",
     ed_version: "Kaart {c} · Integratie {i}", ed_version_unknown: "Kaart {c} · Integratie niet bereikbaar",
     ed_update_warn: "Nieuwe versie {v} beschikbaar. Werk bij via HACS.", ed_mismatch_warn: "Kaart en integratie hebben verschillende versies. Wis de browsercache (Ctrl+F5).",
     ed_colors_reset: "Alle kleuren resetten", ed_colors_hint: "Leeg = themastandaard. Toegestaan: hex, rgb(), hsl(), var(--…).",
@@ -362,7 +353,6 @@ const I18N = {
     ed_color_error: "Fout (rood)", ed_color_info: "Info (blauw)", ed_color_row_icon: "Rijpictogrammen (alle)",
     ed_color_live_banner: "Live-banner", ed_color_icon: "Pictogramkleur {c}",
     tab_gallery: "Galerij",
-    exp_live: "Live-beeld (wekt accu-camera's)", exp_gallery: "Galerij van opnames", exp_push: "Pushmelding met beeld",
     acc_live: "Live-beeld", live_refresh: "Stilstaand beeld verversen", live_start: "Livestream starten", live_stop: "Stream stoppen",
     live_loading: "Beeld laden …", live_stream_loading: "Stream starten …", live_error: "Beeld niet beschikbaar", live_unavailable: "Camera niet bereikbaar",
     live_battery_hint: "Accu-camera: een beeld wekt de camera en kost batterij.", live_stream_failed: "Stream kon niet starten, losse beelden worden getoond.",
@@ -526,8 +516,228 @@ ha-card{padding:0 0 12px;overflow:hidden}
 .ent .r{color:var(--secondary-text-color);font-size:.72rem}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:#323232;color:#fff;z-index:60;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .toast.err{background:var(--rm-error)}
-.expbadge{font-size:.65rem;padding:1px 6px;border-radius:8px;background:var(--rm-warning);color:#fff;font-weight:500}
+.expline{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin:4px 0;font-size:.8rem;color:var(--secondary-text-color)}
+.expline[hidden],[data-msw][hidden]{display:none}
+.exprow{display:flex;align-items:center;gap:8px;padding:4px 0}
+.exprow ha-icon{--mdc-icon-size:18px;color:var(--rm-rowicon)}
+.exprow .n{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.exprow small{opacity:.6}
+.expgroup{margin:10px 0 2px;font-weight:600;font-size:.85rem}
 `;
+
+
+/* ---------------------------------------------------------------- Rückmeldung (Regelwerk 12, Teil 0.4 bis 0.13)
+   Aus msw-rueckmeldung.js (Vorlage 14, Stand FRITZ!Box Netzwerk 2.3.6) übernommen; ergänzt sind die niederländischen
+   Texte, „Unterstützen“ (0.13) und das Ausblenden nach gesendeter Rückmeldung (0.11, je Benutzer und Version). */
+const MSW_ZIEL = 'https://feedback.meinesmartewelt.de/';
+const MSW_TICKETS = 'https://meinesmartewelt.de/meine-tickets';
+const MSW_UNTERSTUETZEN = 'https://meinesmartewelt.de/linktree';
+// Symbole aus Home Assistant (Material Design Icons). Für TikTok gibt es dort keines, deshalb die Note.
+const MSW_KANAELE = [
+  ['YouTube', 'mdi:youtube', 'https://www.youtube.com/@meinesmartewelt?sub_confirmation=1'],
+  ['Facebook', 'mdi:facebook', 'https://www.facebook.com/meinesmartewelt'],
+  ['Instagram', 'mdi:instagram', 'https://www.instagram.com/meinesmartewelt'],
+  ['TikTok', 'mdi:music-note', 'https://www.tiktok.com/@meinesmartewelt'],
+  ['GitHub', 'mdi:github', 'https://github.com/meine-smarte-welt'],
+  ['Blog', 'mdi:web', 'https://meinesmartewelt.de']];
+const MSW_TEXTE = {
+  de: {neu: 'Neu', experimentell: 'Experimentell', ok: 'Funktioniert bei mir', fehler: 'Fehler melden',
+    okTitel: 'Funktion als getestet melden?', fehlerTitel: 'Fehler melden', wunschTitel: 'Dein Wunsch', meldungTitel: 'Deine Rückmeldung',
+    gesendet: 'Das wird an meinesmartewelt.de gesendet:',
+    senden: 'Senden', abbrechen: 'Abbrechen', schliessen: 'Schließen', danke: 'Danke, angekommen.',
+    weg: 'Senden nicht möglich.', formular: 'Im Browser öffnen', rueck: 'Rückmeldung geben', wunsch: 'Wunsch vorschlagen',
+    hilfe: 'Individuelle Hilfe: meine Tickets', folgen: 'Folgen unterstützt meine Arbeit.', unterstuetzen: 'Unterstützen'},
+  en: {neu: 'New', experimentell: 'Experimental', ok: 'Works for me', fehler: 'Report a problem',
+    okTitel: 'Report this feature as tested?', fehlerTitel: 'What happened?', wunschTitel: 'Your wish', meldungTitel: 'Your feedback',
+    gesendet: 'This will be sent to meinesmartewelt.de:',
+    senden: 'Send', abbrechen: 'Cancel', schliessen: 'Close', danke: 'Thank you, received.',
+    weg: 'Could not send.', formular: 'Open in browser', rueck: 'Give feedback', wunsch: 'Request a feature',
+    hilfe: 'Individual help: my tickets', folgen: 'Following supports my work.', unterstuetzen: 'Support'},
+  nl: {neu: 'Nieuw', experimentell: 'Experimenteel', ok: 'Werkt bij mij', fehler: 'Probleem melden',
+    okTitel: 'Functie als getest melden?', fehlerTitel: 'Probleem melden', wunschTitel: 'Jouw wens', meldungTitel: 'Jouw feedback',
+    gesendet: 'Dit wordt naar meinesmartewelt.de gestuurd:',
+    senden: 'Versturen', abbrechen: 'Annuleren', schliessen: 'Sluiten', danke: 'Bedankt, ontvangen.',
+    weg: 'Versturen niet mogelijk.', formular: 'In browser openen', rueck: 'Feedback geven', wunsch: 'Wens voorstellen',
+    hilfe: 'Persoonlijke hulp: mijn tickets', folgen: 'Volgen steunt mijn werk.', unterstuetzen: 'Steunen'}};
+const mswText = hass => MSW_TEXTE[['de', 'nl'].find(l => String(hass?.language || '').startsWith(l)) || 'en'];
+
+const MSW_STIL = `
+.msw-marke{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:96px;min-height:24px;white-space:nowrap;vertical-align:middle}
+.msw-badge{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#ed8c2a;color:#1a231c}
+.msw-badge.neu{background:#3b6642;color:#fff}
+.msw-knopf{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;background:var(--card-background-color,#fff);cursor:pointer;font-weight:700;line-height:1;padding:0}
+.msw-knopf.ja{color:var(--success-color,#2e7d32);left:calc(50% - 28px)}.msw-knopf.nein{color:var(--error-color,#c62828);left:calc(50% + 4px)}
+.msw-marke>.msw-badge{cursor:pointer}
+.msw-marke>.msw-knopf{position:absolute;top:0;visibility:hidden}
+.msw-marke.offen>.msw-knopf,.msw-marke:has(>:focus-visible)>.msw-knopf{visibility:visible}
+.msw-marke.offen>.msw-badge,.msw-marke:has(>.msw-knopf:focus-visible)>.msw-badge{opacity:0}
+@media (hover:hover) and (pointer:fine){.msw-marke:hover>.msw-knopf{visibility:visible}.msw-marke:hover>.msw-badge{opacity:0;pointer-events:none}}
+.msw-dialog{border:0;border-radius:12px;padding:20px;width:min(420px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);white-space:normal;font-weight:400}
+.msw-dialog::backdrop{background:rgba(0,0,0,.5)}
+.msw-fenster{box-sizing:border-box;width:min(660px,96vw);max-width:96vw;padding:12px}
+.msw-fenster iframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--divider-color,#ccc);border-radius:8px;background:#fff}
+.msw-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.msw-welt p{margin:0 0 4px}
+.msw-welt a{display:inline-flex;align-items:center;gap:6px}
+.msw-welt ha-icon{--mdc-icon-size:20px}
+.msw-dialog pre{white-space:pre-wrap;font-size:12px;opacity:.8}
+.msw-reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.msw-reihe>button,.msw-reihe>a{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.msw-reihe>button.haupt{background:#3b6642;border-color:#3b6642;color:#fff}`;
+
+function mswEl(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kinder.filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+
+const mswUmgebung = hass => hass?.config?.version ? 'Home Assistant ' + hass.config.version : '';
+const mswLink = (ziel, ...inhalt) => mswEl('a', {href: ziel, target: '_blank', rel: 'noopener noreferrer'}, ...inhalt);
+const mswSymbol = name => mswEl('ha-icon', {icon: name, 'aria-hidden': 'true'});
+
+function mswZeigen(huelle, dialog) {
+  dialog.addEventListener('cancel', () => setTimeout(() => dialog.remove()));
+  // Klicks und Tasten bleiben im Fenster, damit Akkordeons und Zeilen darunter nicht reagieren.
+  for (const name of ['click', 'keydown', 'pointerdown']) dialog.addEventListener(name, e => e.stopPropagation());
+  huelle.append(dialog);
+  dialog.showModal();
+}
+
+/* Adresse der Feedback-Seite mit vorausgefüllten Feldern. */
+function mswAdresse(info, art) {
+  const lang = ['de', 'nl'].find(l => String(info.hass?.language || '').startsWith(l)) || 'en';
+  return MSW_ZIEL + '?' + new URLSearchParams({popup: '1', lang, art, projekt: info.projekt,
+    version: info.version || '', funktion: info.funktion || '', umgebung: mswUmgebung(info.hass), quelle: 'karte'});
+}
+
+/* Rotes Kreuz, Rückmeldung und Wunsch: die Seite selbst in einem Fenster. */
+function mswFenster(huelle, info, art) {
+  const t = mswText(info.hass), adresse = mswAdresse(info, art);
+  const dialog = mswEl('dialog', {class: 'msw-dialog msw-fenster', 'aria-label': t[art + 'Titel']});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  // 0.11: Die Seite lädt den Rahmen beim Absenden ein zweites Mal; erst dann gilt das Kreuz als gesendet.
+  let ladungen = 0;
+  dialog.addEventListener('close', () => info.onClosed?.());
+  dialog.append(
+    mswEl('div', {class: 'msw-kopf'}, mswEl('span', {}, t[art + 'Titel']),
+      mswEl('div', {class: 'msw-reihe', style: 'margin:0'}, mswEl('button', {type: 'button', onclick: zu}, t.schliessen))),
+    mswEl('iframe', {src: adresse, title: t[art + 'Titel'], referrerpolicy: 'no-referrer',
+      sandbox: 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(adresse, t.formular), mswLink(MSW_TICKETS, t.hilfe)));
+  dialog.querySelector('iframe').addEventListener('load', () => {
+    if (art === 'fehler' && ++ladungen === 2) info.onSent?.(info.funktion);
+  });
+  mswZeigen(huelle, dialog);
+}
+
+/* Grüner Haken: kurze Rückfrage, was gesendet wird. */
+function mswBestaetigen(huelle, info) {
+  const t = mswText(info.hass);
+  const daten = {art: 'ok', projekt: info.projekt, version: info.version || '', funktion: info.funktion || '',
+    umgebung: mswUmgebung(info.hass), quelle: 'karte'};
+  const meldung = mswEl('p', {role: 'status'});
+  const dialog = mswEl('dialog', {class: 'msw-dialog'});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  dialog.addEventListener('close', () => info.onClosed?.());
+  const senden = mswEl('button', {type: 'button', class: 'haupt', onclick: async () => {
+    senden.disabled = true;
+    try {
+      const r = await fetch(MSW_ZIEL, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...daten, text: ''}), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw new Error(String(r.status));
+      info.onSent?.(info.funktion);
+      meldung.textContent = t.danke; senden.remove(); setTimeout(zu, 1500);
+    } catch (e) {
+      senden.disabled = false;
+      meldung.replaceChildren(t.weg + ' ', mswLink(mswAdresse(info, 'ok'), t.formular));
+    }
+  }}, t.senden);
+  const angaben = [daten.projekt, daten.version, daten.funktion, daten.umgebung].filter(Boolean).join('\n');
+  dialog.append(mswEl('h3', {}, t.okTitel), mswEl('p', {}, t.gesendet), mswEl('pre', {}, angaben), meldung,
+    mswEl('div', {class: 'msw-reihe'}, senden, mswEl('button', {type: 'button', onclick: zu}, t.abbrechen)));
+  mswZeigen(huelle, dialog);
+}
+
+function mswKnopf(huelle, info, art, klasse, zeichen, titel) {
+  return mswEl('button', {type: 'button', class: klasse, title: titel, 'aria-label': titel,
+    onclick: e => { e.stopPropagation(); e.preventDefault(); (art === 'ok' ? mswBestaetigen : mswFenster)(huelle, info, art); }}, zeichen);
+}
+
+function mswMarke(info) {
+  const t = mswText(info.hass), art = info.art === 'neu' ? 'neu' : 'experimentell';
+  const huelle = mswEl('span', {class: 'msw-marke'}, mswEl('style', {}, MSW_STIL), mswEl('span', {class: 'msw-badge ' + art}, t[art]));
+  huelle.append(mswKnopf(huelle, info, 'ok', 'msw-knopf ja', '✓', t.ok), mswKnopf(huelle, info, 'fehler', 'msw-knopf nein', '✕', t.fehler));
+  mswAufklappen(huelle);
+  return huelle;
+}
+
+/* Antippen und Tastatur: Aus dem Badge werden Haken und Kreuz. Gelauscht wird am ganzen Zeichen, weil manche
+   Handys „hover“ melden und der Klick dann neben dem Badge landet. */
+function mswAufklappen(huelle) {
+  const badge = huelle.querySelector('.msw-badge');
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  const auf = e => {
+    if (e.target.closest('.msw-knopf, dialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    huelle.getRootNode().querySelectorAll('.msw-marke.offen').forEach(x => x.classList.remove('offen'));
+    huelle.classList.add('offen');
+  };
+  huelle.addEventListener('click', auf);
+  huelle.addEventListener('pointerdown', e => e.stopPropagation());
+  huelle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') auf(e); });
+  // Nur die Maus schließt beim Verlassen; nach dem Antippen bleiben Haken und Kreuz stehen.
+  huelle.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') huelle.classList.remove('offen'); });
+}
+
+/* Bereich „Meine smarte Welt“ für den Einstellungsbereich (mit „Unterstützen“, 0.13). */
+function mswKanal(info) {
+  const t = mswText(info.hass);
+  const bereich = mswEl('div', {class: 'msw-welt'}, mswEl('style', {}, MSW_STIL), mswEl('p', {}, t.folgen),
+    mswEl('div', {class: 'msw-reihe'}, ...MSW_KANAELE.map(([name, symbol, ziel]) => mswLink(ziel, mswSymbol(symbol), name))),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(MSW_TICKETS, mswSymbol('mdi:lifebuoy'), t.hilfe),
+      mswLink(MSW_UNTERSTUETZEN, mswSymbol('mdi:heart-outline'), t.unterstuetzen)));
+  return bereich;
+}
+
+/* „Rückmeldung geben“ und „Wunsch vorschlagen“ (0.6, 0.9). */
+function mswEinstellungen(info) {
+  const t = mswText(info.hass);
+  const huelle = mswEl('div', {class: 'msw-reihe'}, mswEl('style', {}, MSW_STIL));
+  huelle.append(mswKnopf(huelle, info, 'meldung', '', t.rueck, t.rueck), mswKnopf(huelle, info, 'wunsch', '', t.wunsch, t.wunsch));
+  return huelle;
+}
+
+/** 0.11: Ablage in den Home-Assistant-Benutzerdaten (je Benutzer, auf allen Geräten). */
+const MSW_PROJEKT = "reolink_manager";
+const MSW_GEGEBEN_KEY = "reolink_manager_feedback";
+
+/** Registry der experimentellen Funktionen, Schlüssel gleich EXPERIMENTAL_FEATURES in const.py und EXPERIMENTELL.md. */
+const EXP_GROUPS = {
+  view: { de: "Ansicht und Bedienung", en: "View and controls", nl: "Weergave en bediening" },
+  media: { de: "Live-Bild und Aufnahmen", en: "Live view and recordings", nl: "Live-beeld en opnames" },
+  push: { de: "Push-Nachrichten", en: "Push notifications", nl: "Pushmeldingen" },
+  system: { de: "Integration und Hintergrund", en: "Integration and background", nl: "Integratie en achtergrond" },
+};
+const EXPERIMENTAL = [
+  { key: "controls", group: "view", since: "0.0.1", icon: "mdi:tune-variant", label: { de: "Steuerung (Schalter, Szene, Speicher)", en: "Controls (switches, scene, storage)", nl: "Bediening (schakelaars, scène, opslag)" } },
+  { key: "ptz", group: "view", since: "0.0.1", icon: "mdi:pan", label: { de: "PTZ-Steuerkreuz mit Geschwindigkeit", en: "PTZ pad with speed", nl: "PTZ-bediening met snelheid" } },
+  { key: "refresh", group: "view", since: "0.0.1", icon: "mdi:sync", label: { de: "Gerät aktualisieren/wecken", en: "Refresh/wake device", nl: "Apparaat verversen/wekken" } },
+  { key: "storage_enable", group: "view", since: "0.0.4", icon: "mdi:sd", label: { de: "Speichersensoren aktivieren", en: "Enable storage sensors", nl: "Opslagsensoren inschakelen" } },
+  { key: "live", group: "media", since: "0.0.2", icon: "mdi:video-outline", label: { de: "Live-Bild im Popup", en: "Live view in the popup", nl: "Live-beeld in de pop-up" } },
+  { key: "gallery", group: "media", since: "0.0.2", icon: "mdi:filmstrip", label: { de: "Galerie (Aufnahmen)", en: "Gallery (recordings)", nl: "Galerij (opnames)" } },
+  { key: "hd_download", group: "media", since: "0.0.4", icon: "mdi:download", label: { de: "Download in hoher Auflösung", en: "High-resolution download", nl: "Download in hoge resolutie" } },
+  { key: "push", group: "push", since: "0.0.2", icon: "mdi:cellphone-message", label: { de: "Push mit Bild an Smartphones", en: "Push with image to smartphones", nl: "Push met beeld naar smartphones" } },
+  { key: "push_time", group: "push", since: "0.0.4", icon: "mdi:clock-outline", label: { de: "Tipp auf Push: Live-Bild oder passende Aufnahme", en: "Push tap: live view or matching recording", nl: "Tik op push: live-beeld of passende opname" } },
+  { key: "fast_updates", group: "system", since: "0.0.5", icon: "mdi:speedometer", label: { de: "Schnellere Aktualisierung (nur geänderte Geräte)", en: "Faster updates (changed devices only)", nl: "Snellere updates (alleen gewijzigde apparaten)" } },
+  { key: "update_check", group: "system", since: "0.0.1", icon: "mdi:github", label: { de: "Update-Prüfung gegen GitHub", en: "Update check against GitHub", nl: "Updatecontrole via GitHub" } },
+  { key: "lovelace_resource", group: "system", since: "0.0.1", icon: "mdi:file-code-outline", label: { de: "Karte automatisch als Ressource eintragen", en: "Register card as resource automatically", nl: "Kaart automatisch als bron registreren" } },
+  { key: "iconset", group: "system", since: "0.0.4", icon: "mdi:image-outline", label: { de: "Icon-Set reolink_manager:logo", en: "Icon set reolink_manager:logo", nl: "Iconenset reolink_manager:logo" } },
+  { key: "reolink_entries", group: "system", since: "0.0.4", icon: "mdi:format-list-checks", label: { de: "Reolink-Einträge in den Optionen ändern", en: "Change Reolink entries in the options", nl: "Reolink-items wijzigen in de opties" } },
+];
+const EXP_KEYS = new Set(EXPERIMENTAL.map((f) => f.key));
 
 class ReolinkManagerCard extends HTMLElement {
   constructor() {
@@ -575,7 +785,10 @@ class ReolinkManagerCard extends HTMLElement {
     root.addEventListener("keyup", (e) => { if (this._ptzHeld && (e.key === " " || e.key === "Enter")) this._ptzUp(); });
     root.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest("[data-ptz]")) e.preventDefault(); });
     this._ptzRelease = () => this._ptzUp();
-    this._ptzVis = () => { if (document.hidden) this._ptzUp(); };
+    this._ptzVis = () => {
+      if (document.hidden) this._ptzUp();
+      else if (this._hiddenPending) { this._hiddenPending = false; this._scheduleRender(); }
+    };
   }
 
   static getConfigElement() { return document.createElement("reolink-manager-card-editor"); }
@@ -593,7 +806,8 @@ class ReolinkManagerCard extends HTMLElement {
     const langChanged = this._hass && this._hass.language !== hass.language;
     this._hass = hass;
     if (this._live && this._live.card) this._live.card.hass = hass;
-    if (first) this._subscribe();
+    this._fbLoad();
+    if (first) { this._subscribe(); this._last = ""; this._scheduleRender(); }
     else if (langChanged) this._render();
   }
 
@@ -644,9 +858,24 @@ class ReolinkManagerCard extends HTMLElement {
     if (!ev) return;
     if (ev.kind === "snapshot") {
       this._data = ev.data;
+      this._devIndex = null;
       if (this._ui.popup) this._loadDetails(this._ui.popup, false);
-      this._render();
+      this._scheduleRender();
       this._checkDeepLink();
+    } else if (ev.kind === "patch") {
+      // 0.0.5: nur geänderte Geräte (fast_updates)
+      if (!this._data) return;
+      const p = ev.data || {};
+      const changed = p.devices || [];
+      if (changed.length) {
+        const byId = new Map(changed.map((x) => [x.device, x]));
+        this._data.devices = (this._data.devices || []).map((x) => byId.get(x.device) || x);
+        this._devIndex = null;
+      }
+      if (p.stats) this._data.stats = p.stats;
+      if (p.events) this._data.events = p.events;
+      if (this._ui.popup && changed.some((x) => x.device === this._ui.popup)) this._loadDetails(this._ui.popup, false);
+      this._scheduleRender();
     } else if (ev.kind === "response") {
       const p = ev.data || {};
       if (p.status === "ok") this._showToast(this._t("resp_ok"), false);
@@ -672,8 +901,8 @@ class ReolinkManagerCard extends HTMLElement {
   _exp(feature) {
     const d = this._data;
     if (!d || !d.experimental) return false;
-    if ((d.experimental.checked || []).includes(feature)) return true;
-    return !!(this._config.show_experimental && d.experimental.features.includes(feature));
+    // 0.0.5: experimentelle Funktionen sind immer sichtbar (Regelwerk 12, Teil 0.5); show_experimental wird ignoriert.
+    return (d.experimental.checked || []).includes(feature) || (d.experimental.features || []).includes(feature) || EXP_KEYS.has(feature);
   }
   _tabAvailable(tab) {
     const m = TAB_META[tab];
@@ -713,8 +942,95 @@ class ReolinkManagerCard extends HTMLElement {
   _ico(name) { return `<ha-icon icon="${esc(name)}"></ha-icon>`; }
 
   /* ---------- Rendern ---------- */
+  /* Daten aus dem Backend: höchstens einmal je Bildschirmbild zeichnen, im Hintergrund-Tab gar nicht. */
+  _scheduleRender() {
+    if (this._rafPending) return;
+    if (document.hidden) { this._hiddenPending = true; return; }
+    this._rafPending = true;
+    const run = () => { this._rafPending = false; this._render(); };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run); else setTimeout(run, 16);
+  }
+
+  _mswOpen() {
+    return !!this.shadowRoot.querySelector("dialog.msw-dialog[open]");
+  }
+
+  /** Funktionen, zu denen in dieser Version schon eine Rückmeldung gesendet wurde (0.11). */
+  _fbRead() {
+    if (!this._hass || !this._hass.callWS) return Promise.resolve([]);
+    return this._hass.callWS({ type: "frontend/get_user_data", key: MSW_GEGEBEN_KEY }).then((r) => {
+      const v = r && r.value;
+      return v && v.version === CARD_VERSION && Array.isArray(v.keys) ? v.keys : [];
+    });
+  }
+
+  _fbLoad() {
+    if (this._fbGiven || !this._hass) return;
+    this._fbGiven = new Set();
+    this._fbRead().then((keys) => { keys.forEach((k) => this._fbGiven.add(k)); this._fbApply(this.shadowRoot); }).catch(() => {});
+  }
+
+  _fbSent(key) {
+    if (!key) return;
+    this._fbGiven = this._fbGiven || new Set();
+    this._fbGiven.add(key);
+    this._fbRead().catch(() => []).then((keys) => {
+      keys.forEach((k) => this._fbGiven.add(k));
+      if (!this._hass || !this._hass.callWS) return null;
+      return this._hass.callWS({ type: "frontend/set_user_data", key: MSW_GEGEBEN_KEY, value: { version: CARD_VERSION, keys: [...this._fbGiven] } });
+    }).catch(() => {});
+  }
+
+  /** An der Bedienstelle verschwindet das Zeichen, in der Liste in den Einstellungen kommt der Vermerk dazu. */
+  _fbApply(root) {
+    if (!root || !this._fbGiven) return;
+    root.querySelectorAll("[data-msw]").forEach((el) => {
+      if (!this._fbGiven.has(el.dataset.msw) || el.querySelector("dialog[open]")) return;
+      const row = el.closest(".exprow");
+      if (row) {
+        if (row.querySelector(".given")) return;
+        const note = document.createElement("small");
+        note.className = "given";
+        note.textContent = ` · ${this._t("exp_given")}`;
+        row.querySelector(".n").append(note);
+        return;
+      }
+      el.hidden = true;
+      const line = el.closest(".expline");
+      if (line) line.hidden = true;
+    });
+  }
+
+  /** Platzhalter data-msw / data-msw-settings / data-msw-welt mit Badge, Knöpfen und Links füllen. */
+  _mountMsw(root) {
+    if (!root || !this._hass) return;
+    const base = {
+      projekt: MSW_PROJEKT, version: CARD_VERSION, hass: this._hass,
+      onSent: (key) => this._fbSent(key),
+      onClosed: () => { this._fbApply(this.shadowRoot); if (this._renderPending) { this._renderPending = false; this._render(); } },
+    };
+    root.querySelectorAll("[data-msw]").forEach((el) => {
+      if (el.firstChild) return;
+      if (!EXP_KEYS.has(el.dataset.msw)) { el.remove(); return; }
+      el.append(mswMarke({ ...base, art: "experimentell", funktion: el.dataset.msw }));
+    });
+    root.querySelectorAll("[data-msw-settings]").forEach((el) => { if (!el.firstChild) el.append(mswEinstellungen(base)); });
+    root.querySelectorAll("[data-msw-welt]").forEach((el) => { if (!el.firstChild) el.append(mswKanal(base)); });
+    this._fbApply(root);
+  }
+
+  /** Zeile „Experimentell“ direkt an der Stelle, an der die Funktion bedient wird. */
+  _expLine(key) {
+    const f = EXPERIMENTAL.find((e) => e.key === key);
+    if (!f) return "";
+    return `<div class="expline"><span>${esc(this._expLabel(f))}</span><span data-msw="${esc(key)}"></span></div>`;
+  }
+  _expMark(key) { return EXP_KEYS.has(key) ? `<span data-msw="${esc(key)}"></span>` : ""; }
+  _expLabel(f) { const l = this._lang.split("-")[0]; return f.label[l] || f.label.en || f.label.de; }
+
   _render() {
     if (!this._config) return;
+    if (this._mswOpen()) { this._renderPending = true; return; }
     const root = this.shadowRoot;
     const vars = this._colorVars();
     if (vars !== this._elColors.textContent) this._elColors.textContent = vars;
@@ -726,6 +1042,7 @@ class ReolinkManagerCard extends HTMLElement {
       const scrolls = [...this._elMain.querySelectorAll("[data-scroll]")].map((e) => [e.dataset.scroll, e.scrollTop]);
       this._elMain.innerHTML = html;
       this._last = html;
+      this._mountMsw(this._elMain);
       scrolls.forEach(([k, top]) => { const el = this._elMain.querySelector(`[data-scroll="${k}"]`); if (el) el.scrollTop = top; });
       if (fk) {
         const el = this._elMain.querySelector(`[data-fk="${fk}"]`);
@@ -808,8 +1125,8 @@ class ReolinkManagerCard extends HTMLElement {
   _contentHtml() {
     const tab = this._currentTab();
     if (tab === "bridge") return this._settingsHtml();
-    if (tab === "gallery") return this._barHtml() + this._galleryHtml();
-    if (tab === "controls") return this._barHtml() + this._controlsTabHtml();
+    if (tab === "gallery") return `<div style="margin:0 14px">${this._expLine("gallery")}</div>` + this._barHtml() + this._galleryHtml();
+    if (tab === "controls") return `<div style="margin:0 14px">${this._expLine("controls")}</div>` + this._barHtml() + this._controlsTabHtml();
     if (tab === "storage") return this._statsHtml() + this._barHtml() + this._storageNoteHtml() + this._listHtml(tab);
     return this._statsHtml() + this._barHtml() + this._listHtml(tab);
   }
@@ -877,7 +1194,9 @@ class ReolinkManagerCard extends HTMLElement {
 
   _storageNoteHtml() {
     const list = (this._data.devices || []).filter((d) => d.storage && d.storage.value == null);
-    return list.length ? `<div class="note" style="margin:8px 14px 0">${esc(this._t("storage_hint"))}</div>` : "";
+    if (!list.length) return "";
+    const exp = this._canWrite() && list.some((d) => d.storage.disabled) ? `<div style="margin:0 14px">${this._expLine("storage_enable")}</div>` : "";
+    return `<div class="note" style="margin:8px 14px 0">${esc(this._t("storage_hint"))}</div>${exp}`;
   }
 
   /* Steuerung: Schnellschalter je Gerät als Akkordeon (nicht mehr dieselbe Liste wie „Kameras“) */
@@ -1061,23 +1380,33 @@ class ReolinkManagerCard extends HTMLElement {
       pb += `<div class="settings-line"><span class="lbl">${esc(t("push_cooldown"))}</span><input class="sel" style="max-width:35%" type="number" min="0" max="3600" step="5" data-role="pushcd" data-fk="pushcd" value="${esc(o.push_cooldown)}"${dis}></div><div class="note">${esc(t("push_cooldown_hint"))}</div>`;
       pb += this._line(t("push_path"), esc(t("push_path_auto")));
       if (canAct && targets.length) pb += `<div class="note">${esc(t("push_test_hint"))}</div><div class="btns"><button class="btn" data-act="testpush">${this._ico("mdi:bell-ring-outline")}${esc(t("push_test"))}</button></div>`;
-      h += this._acc("push", "mdi:bell-badge-outline", t("acc_push"), pb, { open: !targets.length, meta: `<span class="expbadge">${esc(t("badge_experimental"))}</span>` });
+      pb = this._expLine("push_time") + pb;
+      h += this._acc("push", "mdi:bell-badge-outline", t("acc_push"), pb, { open: !targets.length, meta: this._expMark("push") });
     }
 
-    const ex = d.experimental;
-    const onSet = new Set(ex.features);
-    let expBody = `<div class="note">${esc(t("exp_intro"))}</div>`;
-    expBody += ex.available.map((f) => this._line(t(`exp_${f.key}`), `<span class="pill" style="--c:${onSet.has(f.key) ? "var(--rm-success)" : "var(--rm-rowicon)"}">${this._ico(EXP_ICON[f.key] || "mdi:flask")}${esc(t(onSet.has(f.key) ? "exp_state_on" : "exp_state_off"))}</span>`)).join("");
-    let hint = "";
-    if (!ex.enabled || !ex.features.length) hint = `<div class="note warn">${esc(t("hint_experimental_off"))}</div>`;
-    else if (!this._config.show_experimental) hint = `<div class="note warn">${esc(t("hint_card_exp_off"))}</div>`;
-    h += this._acc("experimental", "mdi:flask-outline", t("acc_experimental"), hint + expBody,
-      { open: !!hint, variant: hint ? "update" : "", meta: `<span class="expbadge">${esc(t("badge_experimental"))}</span>` });
+    // Rückmeldung und Wunsch (0.6, 0.9)
+    h += this._acc("feedback", "mdi:message-reply-text-outline", t("acc_feedback"),
+      `<div class="note">${esc(t("feedback_hint"))}</div><div data-msw-settings></div>`, { open: true });
+    // Alle experimentellen Funktionen, nach Gruppen, aufgeklappt (0.10)
+    let expBody = `<div class="note">${esc(t("exp_call", { n: EXPERIMENTAL.length }))}</div>`;
+    for (const [g, names] of Object.entries(EXP_GROUPS)) {
+      const list = EXPERIMENTAL.filter((f) => f.group === g);
+      if (!list.length) continue;
+      expBody += `<div class="expgroup">${esc(names[this._lang.split("-")[0]] || names.en)}</div>`;
+      expBody += list.map((f) => `<div class="exprow">${this._ico(f.icon)}<span class="n">${esc(this._expLabel(f))} <small>${esc(f.since)}</small></span><span data-msw="${esc(f.key)}"></span></div>`).join("");
+    }
+    h += this._acc("experimental", "mdi:flask-outline", t("acc_experimental"), expBody, { open: true, meta: esc(String(EXPERIMENTAL.length)) });
+    // Meine smarte Welt (0.9, 0.13)
+    h += this._acc("welt", "mdi:heart-outline", "Meine smarte Welt", `<div data-msw-welt></div>`, { open: true });
     return `<div class="settings" data-scroll="settings">${h}</div>`;
   }
 
   /* ---------- Popup (bleibt beim Neuzeichnen bestehen: Live-Bild und Scrollposition) ---------- */
-  _device(id) { return this._data && (this._data.devices || []).find((x) => x.device === id); }
+  _device(id) {
+    if (!this._data) return undefined;
+    if (!this._devIndex) this._devIndex = new Map((this._data.devices || []).map((x) => [x.device, x]));
+    return this._devIndex.get(id);
+  }
 
   _syncPopup() {
     const id = this._ui.popup;
@@ -1098,15 +1427,17 @@ class ReolinkManagerCard extends HTMLElement {
     if (ptitle.innerHTML !== head) ptitle.innerHTML = head;
     const t = this._elPop.querySelector(".phead .t");
     if (t.textContent !== d.name) t.textContent = d.name;
-    const ptz = this._canWrite() && this._exp("ptz") && d.ptz ? `<div class="ptzpanel">${this._ptzHtml(d)}</div>` : "";
+    const ptz = this._canWrite() && this._exp("ptz") && d.ptz ? `<div class="ptzpanel">${this._expLine("ptz")}${this._ptzHtml(d)}</div>` : "";
     if (ptz !== this._ptzLast) {
       this._ptzLast = ptz;
       this._elPop.querySelector("#ptzwrap").innerHTML = ptz;
+      this._mountMsw(this._elPop.querySelector("#ptzwrap"));
     }
     const html = this._popupBodyHtml(d);
     if (html !== this._popLast) {
       this._popLast = html;
       this._elPop.querySelector("#pdyn").innerHTML = html;
+      this._mountMsw(this._elPop.querySelector("#pdyn"));
     }
   }
 
@@ -1123,7 +1454,7 @@ class ReolinkManagerCard extends HTMLElement {
     let h = "";
     if (this._exp("gallery") && d.gallery) {
       const g = this._ui.gal[d.device];
-      h += this._acc("p:gal", "mdi:filmstrip", t("tab_gallery"), this._galBodyHtml(d), { meta: g && g.items ? esc(t("gal_count", { n: g.items.length })) : "" });
+      h += this._acc("p:gal", "mdi:filmstrip", t("tab_gallery"), this._galBodyHtml(d), { meta: (g && g.items ? esc(t("gal_count", { n: g.items.length })) + " " : "") + this._expMark("gallery") });
     }
     const sleepTxt = d.sleeping == null ? t("unknown") : t(d.sleeping ? "sleeping" : "awake");
     let info = this._line(t("info_model"), esc(d.model || "–")) + this._line(t("info_kind"), esc(t(`kind_${d.kind}`)));
@@ -1148,7 +1479,7 @@ class ReolinkManagerCard extends HTMLElement {
     if (writable && this._exp("refresh") && d.refreshable) {
       const confirm = this._ui.confirm === `refresh:${d.device}`;
       h += this._acc("p:refresh", "mdi:sync", t("acc_refresh"),
-        `<div class="note">${esc(t("refresh_hint"))}</div><div class="btns"><button class="btn${confirm ? " confirm" : ""}" data-act="refresh" data-dev="${esc(d.device)}">${this._ico("mdi:sync")}${esc(t(confirm ? "refresh_confirm" : "refresh_btn"))}</button></div>`);
+        `${this._expLine("refresh")}<div class="note">${esc(t("refresh_hint"))}</div><div class="btns"><button class="btn${confirm ? " confirm" : ""}" data-act="refresh" data-dev="${esc(d.device)}">${this._ico("mdi:sync")}${esc(t(confirm ? "refresh_confirm" : "refresh_btn"))}</button></div>`);
     }
 
     let ents;
@@ -1174,8 +1505,9 @@ class ReolinkManagerCard extends HTMLElement {
     const t = (k) => this._t(k);
     const node = document.createElement("div");
     node.className = "live";
-    node.innerHTML = `<div class="livebox"><div class="livemsg"></div></div><div class="livebar"><button class="btn small" data-act="livestill">${this._ico("mdi:image-refresh-outline")}<span>${esc(t("live_refresh"))}</span></button><button class="btn small primary" data-act="livestream">${this._ico("mdi:play-circle-outline")}<span>${esc(t("live_start"))}</span></button></div>${d.battery ? `<div class="note warn">${esc(t("live_battery_hint"))}</div>` : ""}`;
+    node.innerHTML = `<div class="livebox"><div class="livemsg"></div></div><div class="livebar"><button class="btn small" data-act="livestill">${this._ico("mdi:image-refresh-outline")}<span>${esc(t("live_refresh"))}</span></button><button class="btn small primary" data-act="livestream">${this._ico("mdi:play-circle-outline")}<span>${esc(t("live_start"))}</span></button>${this._expMark("live")}</div>${d.battery ? `<div class="note warn">${esc(t("live_battery_hint"))}</div>` : ""}`;
     wrap.appendChild(node);
+    this._mountMsw(node);
     this._live = { dev: d.device, entity: d.live.entity, mode: "idle", node, box: node.querySelector(".livebox"), card: null, seq: 0 };
     if (this._pendingStream) { this._pendingStream = false; this._liveStream(); }
     else if (this._config.live_auto !== false && !this._skipAutoLive) this._liveStill();
@@ -1349,6 +1681,7 @@ class ReolinkManagerCard extends HTMLElement {
     else if (g.error) body = `<div class="note err">${esc(t("gal_error", { e: this._errText(g.error) }))}</div><div class="btns"><button class="btn small" data-act="galreload" data-dev="${esc(d.device)}">${this._ico("mdi:refresh")}${esc(t("gal_reload"))}</button></div>`;
     else {
       body = this._gallerySnapshotHtml(d, g);
+      if (g.items.length) body += this._expLine("hd_download");
       body += g.items.length ? g.items.map((it) => this._galleryRowHtml(d, it)).join("") : `<div class="note">${esc(t("gal_empty"))}</div>`;
       if (g.items.length && !g.items.some((it) => it.thumbUrl)) body += `<div class="note">${esc(t("gal_no_thumb"))}</div>`;
       body += `<div class="btns"><button class="btn small" data-act="galreload" data-dev="${esc(d.device)}">${this._ico("mdi:refresh")}${esc(t("gal_reload"))}</button></div>`;
@@ -1520,7 +1853,7 @@ class ReolinkManagerCard extends HTMLElement {
     } else {
       body += `<div class="note">${esc(this._ui.detailsErr ? t("no_details") : t("loading"))}</div>`;
     }
-    return this._acc("p:ctl", "mdi:tune-variant", t("acc_controls"), body || `<div class="note">–</div>`);
+    return this._acc("p:ctl", "mdi:tune-variant", t("acc_controls"), this._expLine("controls") + (body || `<div class="note">–</div>`));
   }
 
   /* ---------- Ereignisse ---------- */
@@ -1719,9 +2052,6 @@ class ReolinkManagerCardEditor extends HTMLElement {
         { name: "read_only", selector: { boolean: {} } },
         { name: "live_auto", selector: { boolean: {} } },
       ] },
-      { type: "expandable", name: "", title: t("ed_group_experimental"), flatten: true, schema: [
-        { name: "show_experimental", selector: { boolean: {} } },
-      ] },
     ];
   }
 
@@ -1734,7 +2064,7 @@ class ReolinkManagerCardEditor extends HTMLElement {
       max_rows: "ed_max_rows", zoom: "ed_zoom", show_stats: "ed_show_stats", show_search: "ed_show_search",
       show_filter_bar: "ed_show_filter_bar", default_sort: "ed_default_sort", show_col_model: "ed_col_model",
       show_col_hub: "ed_col_hub", show_col_battery: "ed_col_battery", show_col_wifi: "ed_col_wifi", show_col_last: "ed_col_last",
-      read_only: "ed_read_only", live_auto: "ed_live_auto", show_experimental: "ed_show_experimental",
+      read_only: "ed_read_only", live_auto: "ed_live_auto",
     };
     return map[name] ? t(map[name]) : name;
   }

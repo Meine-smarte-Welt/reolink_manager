@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 72c0834fec0953c41473db96369c9c16b5697b8b2f1f4608666d17c1710fd520
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): c36976111b0221763ab962a683431c214aa0d8a73a5d43fb4e5432584a69f110
 """Reolink Manager: Übersicht und Steuerung für die offizielle Reolink-Integration."""
 from __future__ import annotations
 
@@ -105,7 +105,6 @@ def _dashboard_config(title: str) -> dict[str, Any]:
                     {
                         "type": "custom:reolink-manager-card",
                         "title": title,
-                        "show_experimental": True,
                         "default_tab": "cameras",
                     }
                 ],

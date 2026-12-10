@@ -1,9 +1,8 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 9aeae9bcef539f96c2e073b47baeb067ec28b3a3fcd952049ececca70dbb5692
-# Beispiel: Karte mit Standardwerten. Experimentelle Funktionen müssen zusätzlich
-# in den Optionen der Integration eingeschaltet sein (siehe EXPERIMENTELL.md).
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 8ad85edc9d45746f54f39c60f608d146c0be582527de00e1156b9db5fcf9a048
+# Beispiel: Karte mit Standardwerten. Experimentelle Funktionen sind seit 0.0.5
+# immer aktiv und in der Karte gekennzeichnet (siehe EXPERIMENTELL.md).
 type: custom:reolink-manager-card
 title: Reolink Manager
-show_experimental: true
 show_icon: true        # Icon vor dem Titel (false = ausblenden)
 icon: ""              # leer = Reolink-Logo, sonst z. B. mdi:cctv oder reolink_manager:logo
 default_tab: cameras

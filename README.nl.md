@@ -1,6 +1,13 @@
 | [🇩🇪<br>**Deutsch**](README.md) | [🇬🇧<br>**English**](README.en.md) | 🇳🇱<br>**Nederlands** |
 |:-:|:-:|:-:|
 
+[![Abonneren op YouTube](https://img.shields.io/badge/YouTube-Abonneren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Volgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Volgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Volgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lezen-3b6642)](https://meinesmartewelt.de)
+[![Steunen](https://img.shields.io/badge/Steunen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![Reolink Manager](docs/images/reolink_manager.webp)
 
 # Reolink Manager
@@ -11,7 +18,7 @@ Reolink Manager is een aanvulling voor Home Assistant. Het legt zich over de **o
 
 De manager leest alleen de apparaten, entiteiten en statussen die de Reolink-integratie al levert. Hij praat **zelf niet met de camera's**. Daardoor worden accu-camera's (bijv. Argus) niet extra gewekt.
 
-> **Belangrijk, versie 0.0.4:** Thorsten heeft overzicht, sensoren en gebeurtenissen met 0.0.1 op zijn installatie bevestigd; ze zijn **altijd actief**. Live-beeld, galerij, push, bediening, PTZ en verversen/wekken zijn **ongetest** en standaard **verborgen** (zie [Experimentele functies](#experimentele-functies)). Alles wat nieuw is in 0.0.4 is nog niet met echte camera's of smartphones getest. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
+> **Belangrijk, versie 0.0.5:** Thorsten heeft overzicht, sensoren en gebeurtenissen met 0.0.1 op zijn installatie bevestigd. Alle andere functies (live-beeld, galerij, push, bediening, PTZ, verversen/wekken en alles uit 0.0.4 en 0.0.5) zijn **experimenteel, maar vanaf nu altijd actief en zichtbaar**. Ze hebben in de kaart het teken „Experimenteel”. Niets daarvan is al op echte camera's of smartphones bevestigd. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md).
 
 ## Functies
 
@@ -35,7 +42,18 @@ De camera-popup heeft nu een zichtbare schuifbalk. Met `live` toont hij bovenaan
 
 De apparaatselectie in de opties bepaalt welke camera's, hubs en gongs helemaal verschijnen. Elke categorie heeft in de kaart een eigen schakelaar.
 
-## Nieuw in 0.0.4
+## Nieuw in 0.0.5
+
+- **Snellere updates:** bij beweging of een nieuw accuniveau bouwt de manager alleen nog het betreffende apparaat opnieuw op en stuurt alleen deze wijziging naar de kaart. Tot nu toe werd bij elke statuswijziging alles opnieuw berekend en de volledige stand naar elke open kaart gestuurd, tot twee keer per seconde. In een test met 16 camera's daalde de hoeveelheid data per melding van ongeveer 18 KB naar ongeveer 1 KB
+- Bij aanhoudende beweging gaan wijzigingen hoogstens één keer per seconde naar de kaarten. Verandert er niets zichtbaars (bijv. alleen een attribuut), dan wordt niets verstuurd
+- Wijzigingen aan apparaten en entiteiten van **andere** integraties leiden niet meer tot opnieuw inlezen van de Reolink-apparaten (tot nu toe na elke registerwijziging in Home Assistant)
+- De kaart tekent nieuwe data hoogstens één keer per schermbeeld en helemaal niet zolang het browsertabblad op de achtergrond staat. De open pop-up laadt zijn details alleen opnieuw als dat apparaat veranderd is
+- **Experimentele functies zijn altijd actief en zichtbaar.** De hoofd- en losse schakelaars in de opties en `show_experimental` in de kaart vervallen. Opgeslagen waarden storen niet
+- Op elke experimentele plek staat het teken **„Experimenteel”**. Beweeg er met de muis over (tik op een telefoon) voor ✓ (werkt) en ✕ (probleem melden). Na feedback verdwijnt het teken op die plek tot de volgende versie
+- Nieuwe onderdelen in de instellingen van de kaart: **Feedback en wensen**, de **lijst van alle experimentele functies** en **Meine smarte Welt**
+- Opties: het aantal galerijvideo's staat nu in de eerste stap
+
+### Eerder in 0.0.4
 
 - Nieuw pictogram: je geüploade pictogrammen zijn nu de integratiepictogrammen (`brand/`), plus een SVG-versie (`docs/images/icon.svg`)
 - Pictogram vóór de titel van de kaart: aan en uit met `show_icon`, vrij te kiezen met `icon` (leeg = gekleurd Reolink-logo). De kaart registreert ook een pictogramset: `reolink_manager:logo` (eenkleurig) is overal in Home Assistant als pictogram bruikbaar
@@ -81,18 +99,17 @@ Daarna: Instellingen → Apparaten en diensten → Integratie toevoegen → **Re
 
 1. Kies de Reolink-items die de manager moet bekijken.
 2. Kies onder *Configureren* de apparaten (leeg = alle), detectiesoorten, batterijdrempels (standaard laag 30 %, kritiek 15 %), offline-vertraging (standaard 120 s) en of gebeurtenissen worden verzonden.
-3. Voor experimentele functies: schakel *Experimentele functies tonen* in en vink de gewenste functies aan. Daarna volgt een tweede stap met de instelling voor de galerij.
-4. **Galerij:** aantal video's per camera (standaard 5). De kaart laadt pas bij het uitklappen en gebruikt de lage resolutie.
-5. **Push:** schakel de functie `push` in. Kies smartphones (`notify.mobile_app_…`, meerdere mogelijk), detectiesoorten (standaard persoon) en blokkeertijd (standaard 60 s) in de kaart onder *Instellingen* → *Pushmeldingen*, daar staat ook een testbericht. De integratie maakt het dashboard „Reolink Manager” met de kaart zelf aan (alleen als Lovelace in opslagmodus draait). Een tik op het bericht opent het en de kaart toont het live-beeld van de camera.
+3. Experimentele functies hoef je niet meer in te schakelen, sinds 0.0.5 zijn ze altijd actief en in de kaart gemarkeerd.
+4. **Galerij:** aantal video's per camera (standaard 5), direct in de eerste stap van *Configureren*. De kaart laadt pas bij het uitklappen en gebruikt de lage resolutie.
+5. **Push:** kies smartphones (`notify.mobile_app_…`, meerdere mogelijk), detectiesoorten (standaard persoon) en blokkeertijd (standaard 60 s) in de kaart onder *Instellingen* → *Pushmeldingen*, daar staat ook een testbericht. De integratie maakt het dashboard „Reolink Manager” met de kaart zelf aan (alleen als Lovelace in opslagmodus draait). Een tik op het bericht opent het en de kaart toont het live-beeld van de camera.
 
-De kaart wordt automatisch als Lovelace-resource geregistreerd (in YAML-modus moet `/reolink_manager_files/reolink-manager-card.js?v=0.0.4` handmatig als module-resource worden toegevoegd).
+De kaart wordt automatisch als Lovelace-resource geregistreerd (in YAML-modus moet `/reolink_manager_files/reolink-manager-card.js?v=0.0.5` handmatig als module-resource worden toegevoegd).
 
 ## De kaart
 
 ```yaml
 type: custom:reolink-manager-card
 title: Reolink Manager
-show_experimental: true
 default_tab: cameras
 ```
 
@@ -100,7 +117,6 @@ Alles is in te stellen in de grafische editor. Belangrijke sleutels:
 
 | Sleutel | Betekenis | Standaard |
 |---|---|---|
-| `show_experimental` | Experimentele functies in deze kaart tonen | `false` |
 | `show_cameras`, `show_battery`, `show_detections`, `show_updates`, `show_storage`, `show_gallery`, `show_controls`, `show_hub` | Categorie tonen | `true` |
 | `live_auto` | Stilstaand beeld meteen laden bij openen van de popup (uit = alleen via knop, spaart accu-camera's) | `true` |
 | `show_icon` | Pictogram vóór de titel tonen | `true` |
@@ -111,7 +127,7 @@ Alles is in te stellen in de grafische editor. Belangrijke sleutels:
 | `read_only` | Alle bedieningselementen verbergen | `false` |
 | `entry_id` | Alleen bij meerdere Reolink Manager-items | leeg |
 
-Zonder ingeschakelde experimentele functies toont de kaart de bevestigde categorieën (Camera's, Batterij, Detecties, Updates, Opslag, Hub) en het tandwiel.
+De kaart toont de bevestigde categorieën (Camera's, Batterij, Detecties, Updates, Opslag, Hub), de experimentele tabbladen Galerij en Bediening (gemarkeerd) en het tandwiel.
 
 ## Kleuren
 
@@ -157,7 +173,7 @@ De versie staat in het tandwiel van de kaart (App-versie), bovenin de kaartedito
 
 ## Experimentele functies
 
-Sinds 0.0.2 zijn live-beeld, galerij, push, bediening, PTZ en verversen/wekken ongetest. Er is een hoofdschakelaar (opties: *Experimentele functies tonen*, kaart: `show_experimental`) en per functie een eigen schakelaar. Zolang die uit staat, toont de kaart er niets van, voert de backend geen acties uit, verstuurt geen gebeurtenissen en maakt geen sensoren aan. Wat elke functie betekent en hoe je haar test, staat in [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
+Sinds 0.0.5 zijn alle experimentele functies **altijd actief**. Er is geen schakelaar meer om ze te verbergen. Overal waar je zo'n functie bedient, toont de kaart het teken „Experimenteel”. Beweeg er met de muis over (tik op een telefoon) en kies ✓ als het bij jou werkt of ✕ als het niet werkt. Er wordt pas iets verstuurd na jouw klik op „Versturen”. De volledige lijst staat in de kaart onder *Instellingen → Experimenteel* en in [EXPERIMENTELL.md](EXPERIMENTELL.md). Wat iets wijzigt, verwijdert of verstuurt, blijft voorbehouden aan beheerders; sirene en wekken vragen twee klikken.
 
 ## Veiligheid
 
@@ -166,6 +182,18 @@ Sinds 0.0.2 zijn live-beeld, galerij, push, bediening, PTZ en verversen/wekken o
 - Teksten in de kaart worden geëscaped, kleurwaarden lopen via een allowlist.
 - Riskante acties (sirene, wekken) vragen twee klikken.
 - De manager verbindt alleen met GitHub (versiecontrole). Geen inloggegevens, geen toegang tot camera's. De diagnose is geanonimiseerd.
+
+## Privacy
+
+- De feedbackknoppen (✓, ✕, *Feedback geven*, *Wens voorstellen*) versturen alleen na jouw klik naar [feedback.meinesmartewelt.de](https://feedback.meinesmartewelt.de/). Verstuurd worden project, versie, functie en de Home Assistant-versie, geen namen, entiteit-ID's, adressen of logs.
+- De pop-up laadt de pagina op feedback.meinesmartewelt.de pas na een klik. Daar kun je afbeeldingen toevoegen. Persoonlijke hulp via het ticketsysteem: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
+- Welke functies je al beoordeeld hebt, bewaart de kaart in je Home Assistant-gebruikersgegevens (alleen in jouw installatie).
+
+## Meine smarte Welt
+
+[YouTube](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1) · [Facebook](https://www.facebook.com/meinesmartewelt) · [Instagram](https://www.instagram.com/meinesmartewelt) · [TikTok](https://www.tiktok.com/@meinesmartewelt) · [GitHub](https://github.com/meine-smarte-welt) · [Blog](https://meinesmartewelt.de) · [Ticketsysteem](https://meinesmartewelt.de/meine-tickets) · [Steunen](https://meinesmartewelt.de/linktree)
+
+Volgen steunt mijn werk. Alle functies blijven bruikbaar zonder abonnement, volgen of donatie.
 
 ## Bekende beperkingen
 
@@ -189,7 +217,8 @@ Sinds 0.0.2 zijn live-beeld, galerij, push, bediening, PTZ en verversen/wekken o
 ## Problemen oplossen
 
 - **Kaart niet gevonden:** Wis de browsercache (Ctrl+F5) en controleer of de resource `/reolink_manager_files/reolink-manager-card.js` is geregistreerd.
-- **Camera-popup toont geen live-beeld:** schakel de functie `live` in de opties en `show_experimental` in de kaart in.
+- **Camera-popup toont geen live-beeld:** is de camera-entiteit in de Reolink-integratie ingeschakeld (*Vloeiend*/substream volstaat)? Bij accucamera's duurt het eerste beeld langer.
+- **Streams haperen of vallen weg (ook in andere kaarten):** dat ligt niet aan de manager, hij toont alleen de camera-entiteit van de Reolink-integratie. Wat helpt: de substream (*Vloeiend*) gebruiken in plaats van *Helder*, in de opties van de Reolink-integratie het protocol wisselen (RTSP, RTMP of FLV), de hoofdstream van de camera op H.264 in plaats van H.265 zetten, het wifi-signaal controleren en bij veel camera's de bitrate in de Home Hub verlagen. Een Google Coral versnelt alleen objectherkenning in Frigate, niet het afspelen van streams.
 - **Geen pushbericht:** kies de functie `push`, minstens één smartphone en één detectiesoort. Stuur het testbericht in het tandwiel en controleer daarna de blokkeertijd.
 - **Geen apparaten:** Is het Reolink-item geladen? De status staat in het tandwiel. Kies dan *Apparaten opnieuw inlezen*.
 - **Diagnose:** Instellingen → Apparaten en diensten → Reolink Manager → Diagnose downloaden (geanonimiseerd).
@@ -198,7 +227,8 @@ Sinds 0.0.2 zijn live-beeld, galerij, push, bediening, PTZ en verversen/wekken o
 
 | Versie | Wijziging |
 |---|---|
-| **0.0.4** | Nieuw pictogram en pictogramset, categorie Opslag gerepareerd, Bediening als eigen weergave, popup met PTZ onder het live-beeld en firmware onderaan, galerij in de popup met HD-download, late tik op de push opent de opname, Reolink-items achteraf uit te schakelen. |
+| **0.0.5** | Snellere updates (alleen gewijzigde apparaten, gedoseerd, geen herinlezen bij registerwijzigingen van andere integraties), experimentele functies altijd actief met feedbackknoppen, nieuwe instellingsonderdelen feedback, experimentele lijst en Meine smarte Welt. |
+| 0.0.4 | Nieuw pictogram en pictogramset, categorie Opslag gerepareerd, Bediening als eigen weergave, popup met PTZ onder het live-beeld en firmware onderaan, galerij in de popup met HD-download, late tik op de push opent de opname, Reolink-items achteraf uit te schakelen. |
 | 0.0.3 | PTZ alleen bij ingedrukte knop met snelheid, push-instellingen in de kaart, dashboard en Lovelace-resource automatisch. |
 | 0.0.2 | Popup met schuifbalk, live-beeld, galerij, pushmeldingen. Overzicht, sensoren, gebeurtenissen bevestigd en altijd actief. |
 | 0.0.1 | Eerste release. Alles experimenteel. |
@@ -211,11 +241,11 @@ Python-, JavaScript- en YAML-bestanden hebben op de eerste regel een SHA-256-has
 |---|---|
 | `hacs.json` | `4e05738d8be8aa023f7d922544ed51f3aefbd0bb5fe89f9b7573e637c505d5ad` |
 | `custom_components/reolink_manager/icons.json` | `b67ca9f86968bb7b07e93637b107963721a319cbc429b4c3bc4c9a9bc039f49a` |
-| `custom_components/reolink_manager/manifest.json` | `046822af8e0a7b71f4f36945bf50eaa087c35ff8aea1d6ad38794b5f199d154f` |
-| `custom_components/reolink_manager/strings.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/de.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/en.json` | `e14b6b80dec6fa8a37e304fcd5233c9aadad39052ea5e91b58ffe683c29fbd2d` |
-| `custom_components/reolink_manager/translations/nl.json` | `a55ac8867f33b9f8af78e0d3c1ae85fd6eed50118bff256da4f70a468b725637` |
+| `custom_components/reolink_manager/manifest.json` | `b1c7fc6127492ec6e848ea4b6250047c29ae8ca8993b1f6df89933780729a017` |
+| `custom_components/reolink_manager/strings.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/de.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/en.json` | `24e6c646a756921deeb2743bce7bdef7f8045e5d7eba8c6a2273e706cb0bc1aa` |
+| `custom_components/reolink_manager/translations/nl.json` | `4f1d205c597a9c8728286e32858db7de862e8a767081293923fae16d4e9ef836` |
 
 ## Licentie
 

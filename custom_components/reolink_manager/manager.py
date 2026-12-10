@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): aeac82f3824b3c7657da437636bc26d107c2b2bb066e4422de5bfee1a647c76b
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 32dacc24690531c7a882ab0ab50ab9068feb55f45f038861e217d963bacf46d3
 """Datenmodell, Zwischenspeicher, Aktionen und Ereignisse des Reolink Managers.
 
 Der Manager spricht nie selbst mit den Kameras. Er liest nur Geräte-, Entitäts-
@@ -35,8 +35,6 @@ from .const import (
     CONF_DETECTION_TYPES,
     CONF_DEVICES,
     CONF_EVENTS_ENABLED,
-    CONF_EXPERIMENTAL_ENABLED,
-    CONF_EXPERIMENTAL_FEATURES,
     CONF_GALLERY_COUNT,
     CONF_OFFLINE_DELAY,
     CONF_PUSH_COOLDOWN,
@@ -57,6 +55,7 @@ from .const import (
     EVENT_NAMES,
     EXPERIMENTAL_FEATURES,
     FLUSH_DELAY,
+    FLUSH_MIN_INTERVAL,
     GALLERY_CACHE_SECONDS,
     GALLERY_MAX_COUNT,
     GALLERY_MAX_DAYS,
@@ -221,6 +220,14 @@ class ReolinkManager:
         self._unsubs: list[CALLBACK_TYPE] = []
         self._state_unsub: CALLBACK_TYPE | None = None
         self._flush_handle: CALLBACK_TYPE | None = None
+        # 0.0.5: nur geänderte Geräte neu aufbauen und als Patch an die Karten schicken
+        self._views: dict[str, dict[str, Any]] = {}
+        self._dirty: set[str] = set()
+        self._full = True
+        self._last_flush = 0.0
+        self._log_rev = 0
+        self._sent_log_rev = 0
+        self._reolink_entry_ids: set[str] = set()
         self._rescan_handle: CALLBACK_TYPE | None = None
         self._devices: dict[str, dict[str, Any]] = {}
         self._entities: dict[str, dict[str, Any]] = {}
@@ -295,8 +302,14 @@ class ReolinkManager:
     @property
     def push_available(self) -> list[str]:
         """Alle vorhandenen Mobile-App-Dienste."""
-        notify = self.hass.services.async_services().get("notify", {})
-        return sorted(name for name in notify if name.startswith("mobile_app_"))
+        return sorted(name for name in self._notify_services() if name.startswith("mobile_app_"))
+
+    def _notify_services(self) -> dict[str, Any]:
+        """Nur die notify-Dienste lesen (async_services() kopiert alle Dienste aller Integrationen)."""
+        services = self.hass.services
+        if hasattr(services, "async_services_for_domain"):
+            return services.async_services_for_domain("notify")
+        return services.async_services().get("notify", {})
 
     @property
     def push_detections(self) -> list[str]:
@@ -314,15 +327,14 @@ class ReolinkManager:
         path = str(self.entry.options.get(CONF_PUSH_PATH, "") or "").strip()
         return path if path.startswith("/") else f"/{path}" if path else DASHBOARD_PUSH_PATH
 
-    def feature_enabled(self, key: str) -> bool:
-        """Geprüfte Funktionen sind immer aktiv, experimentelle nur mit Hauptschalter UND Einzelschalter."""
-        if key in CHECKED_FEATURES:
-            return True
-        if key not in EXPERIMENTAL_FEATURES:
-            return False
-        if not self.entry.options.get(CONF_EXPERIMENTAL_ENABLED, False):
-            return False
-        return key in self.entry.options.get(CONF_EXPERIMENTAL_FEATURES, [])
+    @staticmethod
+    def feature_enabled(key: str) -> bool:
+        """Geprüfte und experimentelle Funktionen sind immer aktiv (Regelwerk 12, Teil 0.5).
+
+        Alte Optionswerte experimental_enabled / experimental_features werden ignoriert.
+        Was ändert, löscht oder sendet, bleibt durch Administratorrecht abgesichert.
+        """
+        return key in CHECKED_FEATURES or key in EXPERIMENTAL_FEATURES
 
     def _require_feature(self, key: str) -> None:
         if not self.feature_enabled(key):
@@ -334,6 +346,7 @@ class ReolinkManager:
     async def async_start(self) -> None:
         self._scan()
         self._rebuild()
+        self._full = False
         self._unsubs.append(
             self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._handle_registry)
         )
@@ -374,7 +387,7 @@ class ReolinkManager:
         result = await async_fetch_latest(self.hass)
         self.app.update(result)
         self.app["version"] = VERSION
-        self._schedule_flush()
+        self._schedule_flush(full=True)
 
     # ------------------------------------------------------------------
     # Listener
@@ -399,23 +412,41 @@ class ReolinkManager:
                 _LOGGER.debug("Listener-Fehler", exc_info=True)
 
     @callback
-    def _schedule_flush(self) -> None:
+    def _schedule_flush(self, full: bool = True) -> None:
+        """Änderungen sammeln. full=True baut alles neu und schickt einen Vollstand."""
+        if full:
+            self._full = True
         if self._stopped or self._flush_handle is not None:
             return
-        self._flush_handle = async_call_later(self.hass, FLUSH_DELAY, self._flush)
+        # Bei Dauerbewegung höchstens einmal je FLUSH_MIN_INTERVAL senden
+        wait = max(FLUSH_DELAY, FLUSH_MIN_INTERVAL - (time.monotonic() - self._last_flush))
+        self._flush_handle = async_call_later(self.hass, wait, self._flush)
 
     @callback
     def _flush(self, _now: Any) -> None:
         self._flush_handle = None
         if self._stopped:
             return
-        self._rebuild()
-        self._notify("snapshot", self.data)
+        self._last_flush = time.monotonic()
+        if self._full:
+            self._full = False
+            self._dirty.clear()
+            self._rebuild()
+            self._sent_log_rev = self._log_rev
+            self._notify("snapshot", self.data)
+            return
+        patch = self._rebuild_dirty()
+        if patch is not None:
+            self._notify("patch", patch)
 
     @callback
     def _handle_state(self, event: Event) -> None:
         self._maybe_push(event)
-        self._schedule_flush()
+        info = self._entities.get(event.data.get("entity_id", ""))
+        if info is None:
+            return
+        self._dirty.add(info["device"])
+        self._schedule_flush(full=False)
 
     @callback
     def _maybe_push(self, event: Event) -> None:
@@ -484,7 +515,7 @@ class ReolinkManager:
         payload = {k: v for k, v in payload.items() if v is not None}
         message = test_text if test else f"{kinds.get(kind or '', kind)} {detected}"
         sent = 0
-        available = self.hass.services.async_services().get("notify", {})
+        available = self._notify_services()
         for target in self.push_targets:
             if target not in available:
                 _LOGGER.debug("Push-Ziel nicht vorhanden, übersprungen")
@@ -511,7 +542,35 @@ class ReolinkManager:
             changes = set(data["changes"])
             if not changes & {"name", "name_by_user", "disabled_by", "via_device_id", "model", "device_id"}:
                 return
+        if not self._registry_event_relevant(event):
+            return
         self._rescan_handle = async_call_later(self.hass, RESCAN_DELAY, self._do_rescan)
+
+    def _registry_event_relevant(self, event: Event) -> bool:
+        """Nur Änderungen an Reolink-Geräten und -Entitäten lösen ein neues Einlesen aus.
+
+        Bis 0.0.4 hat jede Registeränderung irgendeiner Integration nach 5 s alles neu eingelesen.
+        """
+        data = event.data
+        if "entity_id" in data:
+            entity_id = data["entity_id"]
+            if entity_id in self._entities or data.get("old_entity_id") in self._entities:
+                return True
+            if data.get("action") == "remove":
+                return False
+            ent = er.async_get(self.hass).async_get(entity_id)
+            return ent is not None and ent.platform == REOLINK_DOMAIN
+        device_id = data.get("device_id")
+        if device_id is None:
+            return True
+        if device_id in self._devices:
+            return True
+        if data.get("action") == "remove":
+            return False
+        dev = dr.async_get(self.hass).async_get(device_id)
+        if dev is None:
+            return False
+        return bool(set(dev.config_entries) & self._reolink_entry_ids)
 
     @callback
     def _do_rescan(self, _now: Any) -> None:
@@ -519,12 +578,12 @@ class ReolinkManager:
         if self._stopped:
             return
         self._scan()
-        self._schedule_flush()
+        self._schedule_flush(full=True)
 
     @callback
     def async_rescan(self) -> None:
         self._scan()
-        self._schedule_flush()
+        self._schedule_flush(full=True)
 
     # ------------------------------------------------------------------
     # Geräte und Entitäten einlesen
@@ -536,6 +595,7 @@ class ReolinkManager:
         wanted = set(self.entry.options.get(CONF_DEVICES) or [])
 
         candidates: dict[str, dr.DeviceEntry] = {}
+        self._reolink_entry_ids = set(self.selected_reolink_entries)
         for entry_id in self.selected_reolink_entries:
             for dev in dr.async_entries_for_config_entry(dev_reg, entry_id):
                 if dev.disabled_by is None:
@@ -809,9 +869,9 @@ class ReolinkManager:
             )
         return result
 
-    def _rebuild(self) -> None:
-        views = [self._device_view(info) for info in self._devices.values()]
-        stats = {
+    @staticmethod
+    def _stats(views: list[dict[str, Any]]) -> dict[str, int]:
+        return {
             "total": len(views),
             "cameras": sum(1 for v in views if v["kind"] == "camera"),
             "hubs": sum(1 for v in views if v["kind"] == "hub"),
@@ -827,15 +887,21 @@ class ReolinkManager:
             "updates": sum(1 for v in views if v["update"] and v["update"]["available"]),
             "detecting": sum(1 for v in views if v["detecting"]),
         }
+
+    def _rebuild(self) -> None:
+        """Vollständiger Neuaufbau (Start, neues Einlesen, Optionen, Update-Prüfung)."""
+        views = [self._device_view(info) for info in self._devices.values()]
+        self._views = {v["device"]: v for v in views}
         self._check_events(views)
-        overview = self.feature_enabled("overview")
-        enabled = bool(self.entry.options.get(CONF_EXPERIMENTAL_ENABLED, False))
         self.data = {
             "app": dict(self.app),
             "experimental": {
-                "enabled": enabled,
-                "features": [k for k in EXPERIMENTAL_FEATURES if self.feature_enabled(k)],
-                "available": [{"key": k, "icon": v["icon"]} for k, v in EXPERIMENTAL_FEATURES.items()],
+                # Seit 0.0.5 immer aktiv; „enabled“ bleibt für ältere Karten im Browser-Cache
+                "enabled": True,
+                "features": list(EXPERIMENTAL_FEATURES),
+                "available": [
+                    {"key": k, "icon": v["icon"], "since": v["since"]} for k, v in EXPERIMENTAL_FEATURES.items()
+                ],
                 "checked": list(CHECKED_FEATURES),
             },
             "options": {
@@ -854,15 +920,44 @@ class ReolinkManager:
                 "push_path": self.push_path,
             },
             "reolink": self._reolink_status(),
-            "stats": stats,
-            "devices": views if overview else [],
-            "events": list(self._log) if overview else [],
+            "stats": self._stats(views),
+            "devices": views,
+            "events": list(self._log),
         }
+
+    def _rebuild_dirty(self) -> dict[str, Any] | None:
+        """Nur die Geräte neu bauen, deren Entitäten sich geändert haben. None = nichts zu senden."""
+        dirty, self._dirty = self._dirty, set()
+        changed: list[dict[str, Any]] = []
+        for dev_id in dirty:
+            info = self._devices.get(dev_id)
+            if info is None:
+                continue
+            view = self._device_view(info)
+            if self._views.get(dev_id) == view:
+                continue
+            self._views[dev_id] = view
+            changed.append(view)
+        if changed:
+            self._check_events(changed, partial_update=True)
+        log_changed = self._log_rev != self._sent_log_rev
+        if not changed and not log_changed:
+            return None
+        # Reihenfolge der Geräte wie im Vollstand beibehalten
+        views = [self._views[d] for d in self._devices if d in self._views]
+        self.data["devices"] = views
+        self.data["stats"] = self._stats(views)
+        patch: dict[str, Any] = {"devices": changed, "stats": self.data["stats"]}
+        if log_changed:
+            self._sent_log_rev = self._log_rev
+            self.data["events"] = list(self._log)
+            patch["events"] = self.data["events"]
+        return patch
 
     # ------------------------------------------------------------------
     # Ereignisse (beim Start nur Ausgangszustand, keine Flut)
     # ------------------------------------------------------------------
-    def _check_events(self, views: list[dict[str, Any]]) -> None:
+    def _check_events(self, views: list[dict[str, Any]], partial_update: bool = False) -> None:
         quiet = time.monotonic() < self._quiet_until
         seen = set()
         for view in views:
@@ -893,6 +988,8 @@ class ReolinkManager:
                     self._emit("battery_low", view)
             if now["update"] and not prev["update"]:
                 self._emit("update_available", view)
+        if partial_update:
+            return
         for gone in set(self._prev) - seen:
             self._prev.pop(gone, None)
             self._cancel_offline_timer(gone)
@@ -924,12 +1021,14 @@ class ReolinkManager:
         if view["status"] == "offline":
             self._offline_notified.add(dev_id)
             self._emit("offline", view)
-            self._schedule_flush()
+            self._dirty.add(dev_id)
+            self._schedule_flush(full=False)
 
     def _emit(self, kind: str, view: dict[str, Any]) -> None:
         self._log.appendleft(
             {"t": dt_util.utcnow().isoformat(), "type": kind, "name": view["name"]}
         )
+        self._log_rev += 1
         if not (
             self.feature_enabled("events") and self.entry.options.get(CONF_EVENTS_ENABLED, True)
         ):
@@ -1331,6 +1430,7 @@ class ReolinkManager:
     @callback
     def async_options_changed(self) -> None:
         """Live änderbare Optionen gespeichert: Ansicht neu aufbauen, kein Neuladen."""
+        self._dirty.clear()
         self._rebuild()
         self._notify("snapshot", self.data)
 
@@ -1359,8 +1459,6 @@ class ReolinkManager:
                 "battery_critical": self.battery_critical,
                 "offline_delay": self.offline_delay,
                 "events_enabled": bool(self.entry.options.get(CONF_EVENTS_ENABLED, True)),
-                "experimental_enabled": bool(self.entry.options.get(CONF_EXPERIMENTAL_ENABLED, False)),
-                "experimental_features": list(self.entry.options.get(CONF_EXPERIMENTAL_FEATURES, [])),
                 "gallery_count": self.gallery_count,
                 "push_targets": len(self.push_targets),
                 "push_detections": self.push_detections,

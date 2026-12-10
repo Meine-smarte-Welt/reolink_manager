@@ -1,6 +1,13 @@
 | [🇩🇪<br>**Deutsch**](README.md) | 🇬🇧<br>**English** | [🇳🇱<br>**Nederlands**](README.nl.md) |
 |:-:|:-:|:-:|
 
+[![Subscribe on YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Follow-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Follow-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Follow-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Read-3b6642)](https://meinesmartewelt.de)
+[![Support](https://img.shields.io/badge/Support-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![Reolink Manager](docs/images/reolink_manager.webp)
 
 # Reolink Manager
@@ -11,7 +18,7 @@ Reolink Manager is an add-on for Home Assistant. It sits on top of the **officia
 
 The manager only reads the devices, entities and states the Reolink integration already provides. It does **not talk to the cameras itself**, so battery cameras (e.g. Argus) are not woken up additionally.
 
-> **Important, version 0.0.4:** Thorsten confirmed overview, sensors and events with 0.0.1 on his installation; they are **always on**. Live view, gallery, push, controls, PTZ and refresh/wake are **untested** and **hidden by default** (see [Experimental features](#experimental-features)). Everything new in 0.0.4 has not yet been tested with real cameras or smartphones. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
+> **Important, version 0.0.5:** Thorsten confirmed overview, sensors and events with 0.0.1 on his installation. All other features (live view, gallery, push, controls, PTZ, refresh/wake and everything from 0.0.4 and 0.0.5) are **experimental, but from now on always active and visible**. They carry the “Experimental” mark in the card. None of it has been confirmed on real cameras or smartphones yet. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md).
 
 ## Features
 
@@ -35,7 +42,18 @@ The camera popup now has a visible scrollbar. With `live` it shows a still image
 
 The device selection in the options decides which cameras, hubs and chimes appear at all. Each category has its own switch in the card.
 
-## New in 0.0.4
+## New in 0.0.5
+
+- **Faster updates:** on motion or a new battery level the manager only rebuilds the affected device and sends only this change to the card. Until now every state change recalculated everything and sent the complete state to every open card, up to twice a second. In a test with 16 cameras the data per update dropped from about 18 KB to about 1 KB
+- With continuous motion, changes go to the cards at most once per second. If nothing visible changes (e.g. only an attribute), nothing is sent
+- Changes to devices and entities of **other** integrations no longer trigger a rescan of the Reolink devices (until now after every registry change in Home Assistant)
+- The card draws new data at most once per screen frame and not at all while the browser tab is in the background. The open popup only reloads its details when that device changed
+- **Experimental features are always active and visible.** The master and single switches in the options and `show_experimental` in the card are gone. Stored values do no harm
+- Every experimental spot shows the **“Experimental”** mark. Hover over it (tap on a phone) to get ✓ (works) and ✕ (report a problem). After feedback the mark disappears at that spot until the next version
+- New sections in the card settings: **Feedback and wishes**, the **list of all experimental features** and **Meine smarte Welt**
+- Options: the number of gallery videos is now part of the first step
+
+### Earlier in 0.0.4
 
 - New icon: your uploaded icons are now the integration icons (`brand/`), plus an SVG version (`docs/images/icon.svg`)
 - Icon before the card title: switch it on or off with `show_icon`, choose any icon with `icon` (empty = coloured Reolink logo). The card also registers an icon set: `reolink_manager:logo` (monochrome) can be used as an icon anywhere in Home Assistant
@@ -81,18 +99,17 @@ Then: Settings → Devices & services → Add integration → **Reolink Manager*
 
 1. Select the Reolink entries the manager should watch.
 2. Under *Configure* choose the devices (empty = all), detection types, battery thresholds (default low 30 %, critical 15 %), offline delay (default 120 s) and whether events are sent.
-3. For experimental features: switch on *Show experimental features* and tick the features you want. A second step follows with the setting for the gallery.
-4. **Gallery:** number of videos per camera (default 5). The card loads only when you expand a camera and uses the low resolution.
-5. **Push:** switch on the `push` feature. Choose smartphones (`notify.mobile_app_…`, several possible), detection types (default person) and lock time (default 60 s) in the card under *Settings* → *Push notifications*, where you also find a test message. The integration creates the dashboard "Reolink Manager" with the card itself (only if Lovelace runs in storage mode). A tap on the message opens it and the card shows the camera's live view.
+3. You no longer need to switch on experimental features, since 0.0.5 they are always active and marked in the card.
+4. **Gallery:** number of videos per camera (default 5), right in the first step of *Configure*. The card loads only when you expand a camera and uses the low resolution.
+5. **Push:** choose smartphones (`notify.mobile_app_…`, several possible), detection types (default person) and lock time (default 60 s) in the card under *Settings* → *Push notifications*, where you also find a test message. The integration creates the dashboard "Reolink Manager" with the card itself (only if Lovelace runs in storage mode). A tap on the message opens it and the card shows the camera's live view.
 
-The card is registered as a Lovelace resource automatically (in YAML mode add `/reolink_manager_files/reolink-manager-card.js?v=0.0.4` as a module resource by hand).
+The card is registered as a Lovelace resource automatically (in YAML mode add `/reolink_manager_files/reolink-manager-card.js?v=0.0.5` as a module resource by hand).
 
 ## The card
 
 ```yaml
 type: custom:reolink-manager-card
 title: Reolink Manager
-show_experimental: true
 default_tab: cameras
 ```
 
@@ -100,7 +117,6 @@ Everything can be set in the graphical editor. Important keys:
 
 | Key | Meaning | Default |
 |---|---|---|
-| `show_experimental` | Show experimental features in this card | `false` |
 | `show_cameras`, `show_battery`, `show_detections`, `show_updates`, `show_storage`, `show_gallery`, `show_controls`, `show_hub` | Show category | `true` |
 | `live_auto` | Load the still image right when the popup opens (off = button only, spares battery cameras) | `true` |
 | `show_icon` | Show the icon before the title | `true` |
@@ -111,7 +127,7 @@ Everything can be set in the graphical editor. Important keys:
 | `read_only` | Hide all controls | `false` |
 | `entry_id` | Only with several Reolink Manager entries | empty |
 
-Without experimental features switched on, the card shows the confirmed categories (Cameras, Battery, Detections, Updates, Storage, Hub) and the gear tab.
+The card shows the confirmed categories (Cameras, Battery, Detections, Updates, Storage, Hub), the experimental tabs Gallery and Controls (marked) and the gear tab.
 
 ## Colors
 
@@ -157,7 +173,7 @@ The version is shown in the card's gear tab (App version), at the top of the car
 
 ## Experimental features
 
-Since 0.0.2 live view, gallery, push, controls, PTZ and refresh/wake are untested. There is a master switch (options: *Show experimental features*, card: `show_experimental`) and one switch per feature. While it is off, the card shows none of it, the backend performs no actions, sends no events and creates no sensors. What each feature means and how to test it is in [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
+Since 0.0.5 all experimental features are **always active**. There is no switch to hide them any more. Wherever you use such a feature, the card shows the “Experimental” mark. Hover over it (tap on a phone) and choose ✓ if it works for you or ✕ if it does not. Nothing is sent before you click “Send” or “Submit”. The full list is in the card under *Settings → Experimental* and in [EXPERIMENTELL.md](EXPERIMENTELL.md). Anything that changes, deletes or sends stays admin-only, and siren and waking need two clicks.
 
 ## Security
 
@@ -166,6 +182,18 @@ Since 0.0.2 live view, gallery, push, controls, PTZ and refresh/wake are unteste
 - Texts in the card are escaped, color values go through an allowlist.
 - Risky actions (siren, waking) need two clicks.
 - The manager only connects to GitHub (version check). No credentials, no camera access. The diagnostics are anonymized.
+
+## Privacy
+
+- The feedback buttons (✓, ✕, *Give feedback*, *Request a feature*) only send after your click to [feedback.meinesmartewelt.de](https://feedback.meinesmartewelt.de/). Sent are project, version, feature and the Home Assistant version, no names, entity IDs, addresses or logs.
+- The popup only loads the page on feedback.meinesmartewelt.de after a click. You can attach images there. Individual help is available via the ticket system: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
+- The card stores which features you already rated in your Home Assistant user data (only in your installation).
+
+## Meine smarte Welt
+
+[YouTube](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1) · [Facebook](https://www.facebook.com/meinesmartewelt) · [Instagram](https://www.instagram.com/meinesmartewelt) · [TikTok](https://www.tiktok.com/@meinesmartewelt) · [GitHub](https://github.com/meine-smarte-welt) · [Blog](https://meinesmartewelt.de) · [Ticket system](https://meinesmartewelt.de/meine-tickets) · [Support](https://meinesmartewelt.de/linktree)
+
+Following supports my work. All features stay usable without subscribing, following or donating.
 
 ## Known limitations
 
@@ -189,7 +217,8 @@ Since 0.0.2 live view, gallery, push, controls, PTZ and refresh/wake are unteste
 ## Troubleshooting
 
 - **Card not found:** Clear the browser cache (Ctrl+F5), check that the resource `/reolink_manager_files/reolink-manager-card.js` is registered.
-- **Camera popup shows no live view:** switch on the `live` feature in the options and `show_experimental` in the card.
+- **Camera popup shows no live view:** is the camera entity enabled in the Reolink integration (*Fluent*/sub stream is enough)? Battery cameras take longer for the first image.
+- **Streams stutter or drop (in other cards too):** this is not caused by the manager, it only shows the camera entity of the Reolink integration. What helps: use the sub stream (*Fluent*) instead of *Clear*, switch the protocol in the Reolink integration options (RTSP, RTMP or FLV), set the camera main stream to H.264 instead of H.265, check the Wi-Fi signal and lower the bitrate on the Home Hub with many cameras. A Google Coral only speeds up object detection in Frigate, not stream playback.
 - **No push message:** choose the `push` feature, at least one smartphone and one detection type. Send the test message in the gear tab, then check the lock time.
 - **No devices:** Is the Reolink entry loaded? Its status is shown in the gear tab. Then *Rescan devices*.
 - **Diagnostics:** Settings → Devices & services → Reolink Manager → Download diagnostics (anonymized).
@@ -198,7 +227,8 @@ Since 0.0.2 live view, gallery, push, controls, PTZ and refresh/wake are unteste
 
 | Version | Change |
 |---|---|
-| **0.0.4** | New icon and icon set, Storage category fixed, Controls as its own view, popup with PTZ under the live view and firmware last, gallery in the popup with HD download, a late push tap opens the recording, Reolink entries can be deselected afterwards. |
+| **0.0.5** | Faster updates (changed devices only, throttled, no rescan on foreign registry changes), experimental features always active with feedback buttons, new settings sections feedback, experimental list and Meine smarte Welt. |
+| 0.0.4 | New icon and icon set, Storage category fixed, Controls as its own view, popup with PTZ under the live view and firmware last, gallery in the popup with HD download, a late push tap opens the recording, Reolink entries can be deselected afterwards. |
 | 0.0.3 | PTZ only while the button is held, with speed; push settings in the card; dashboard and Lovelace resource created automatically. |
 | 0.0.2 | Popup with scrollbar, live view, gallery, push notifications. Overview, sensors, events confirmed and always on. |
 | 0.0.1 | First release. Everything experimental. |
@@ -211,11 +241,11 @@ Python, JavaScript and YAML files carry a SHA-256 hash of the content from line 
 |---|---|
 | `hacs.json` | `4e05738d8be8aa023f7d922544ed51f3aefbd0bb5fe89f9b7573e637c505d5ad` |
 | `custom_components/reolink_manager/icons.json` | `b67ca9f86968bb7b07e93637b107963721a319cbc429b4c3bc4c9a9bc039f49a` |
-| `custom_components/reolink_manager/manifest.json` | `046822af8e0a7b71f4f36945bf50eaa087c35ff8aea1d6ad38794b5f199d154f` |
-| `custom_components/reolink_manager/strings.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/de.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/en.json` | `e14b6b80dec6fa8a37e304fcd5233c9aadad39052ea5e91b58ffe683c29fbd2d` |
-| `custom_components/reolink_manager/translations/nl.json` | `a55ac8867f33b9f8af78e0d3c1ae85fd6eed50118bff256da4f70a468b725637` |
+| `custom_components/reolink_manager/manifest.json` | `b1c7fc6127492ec6e848ea4b6250047c29ae8ca8993b1f6df89933780729a017` |
+| `custom_components/reolink_manager/strings.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/de.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/en.json` | `24e6c646a756921deeb2743bce7bdef7f8045e5d7eba8c6a2273e706cb0bc1aa` |
+| `custom_components/reolink_manager/translations/nl.json` | `4f1d205c597a9c8728286e32858db7de862e8a767081293923fae16d4e9ef836` |
 
 ## License
 

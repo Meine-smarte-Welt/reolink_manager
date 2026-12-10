@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 3860e2a248f3e3679ebb5e3fafcc4a1325dfc4019ded8bf23f0b9042808acc99
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 8ce951339a7301eb14c51b5ba9c5e1917ad64bcbe8b4e5a0993372094db2fe11
 """Einrichtung, Neu-Konfigurieren und Optionen des Reolink Managers."""
 from __future__ import annotations
 
@@ -26,7 +26,6 @@ from .const import (
     CONF_DETECTION_TYPES,
     CONF_DEVICES,
     CONF_EVENTS_ENABLED,
-    CONF_EXPERIMENTAL_ENABLED,
     CONF_EXPERIMENTAL_FEATURES,
     CONF_GALLERY_COUNT,
     CONF_OFFLINE_DELAY,
@@ -41,7 +40,9 @@ from .const import (
     DEFAULT_OFFLINE_DELAY,
     DETECTION_KINDS,
     DOMAIN,
-    EXPERIMENTAL_FEATURES,
+    FEEDBACK_URL,
+    LINKTREE_URL,
+    YOUTUBE_SUB_URL,
     GALLERY_MAX_COUNT,
     REOLINK_DOMAIN,
     VERSION,
@@ -124,6 +125,11 @@ def _update_info(hass: HomeAssistant, entry: Any) -> str:
     return texts["ok"]
 
 
+def _links() -> dict[str, str]:
+    """URLs für den Abo- und Unterstützen-Hinweis (Regelwerk 12, Teil 0.13), nicht in den Übersetzungen."""
+    return {"youtube": YOUTUBE_SUB_URL, "linktree": LINKTREE_URL, "feedback": FEEDBACK_URL}
+
+
 class ReolinkManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Einrichtung: welche Reolink-Einträge verwaltet werden."""
 
@@ -144,7 +150,10 @@ class ReolinkManagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             errors["base"] = "no_selection"
         return self.async_show_form(
-            step_id="user", data_schema=_entries_schema(self.hass, []), errors=errors
+            step_id="user",
+            data_schema=_entries_schema(self.hass, []),
+            errors=errors,
+            description_placeholders=_links(),
         )
 
     async def async_step_reconfigure(
@@ -171,10 +180,11 @@ class ReolinkManagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ReolinkManagerOptionsFlow(OptionsFlow):
-    """Optionen: Kameras, Erkennungsarten, Schwellen, Ereignisse, Experimentelles."""
+    """Optionen: Kameras, Erkennungsarten, Schwellen, Ereignisse, Galerie.
 
-    def __init__(self) -> None:
-        self._base: dict[str, Any] = {}
+    Seit 0.0.5 gibt es keinen Schalter für experimentelle Funktionen mehr (Regelwerk 12, Teil 0.5):
+    sie sind immer aktiv und in der Karte gekennzeichnet. Alte gespeicherte Werte bleiben unbeachtet liegen.
+    """
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self.config_entry
@@ -188,7 +198,7 @@ class ReolinkManagerOptionsFlow(OptionsFlow):
             elif not user_input.get(CONF_REOLINK_ENTRIES):
                 errors["base"] = "no_selection"
             else:
-                self._base = {
+                return self._finish({
                     CONF_REOLINK_ENTRIES: list(user_input[CONF_REOLINK_ENTRIES]),
                     CONF_DEVICES: list(user_input.get(CONF_DEVICES, [])),
                     CONF_DETECTION_TYPES: list(user_input.get(CONF_DETECTION_TYPES, [])),
@@ -196,11 +206,8 @@ class ReolinkManagerOptionsFlow(OptionsFlow):
                     CONF_BATTERY_CRITICAL: critical,
                     CONF_OFFLINE_DELAY: int(user_input[CONF_OFFLINE_DELAY]),
                     CONF_EVENTS_ENABLED: bool(user_input[CONF_EVENTS_ENABLED]),
-                    CONF_EXPERIMENTAL_ENABLED: bool(user_input[CONF_EXPERIMENTAL_ENABLED]),
-                }
-                if self._base[CONF_EXPERIMENTAL_ENABLED]:
-                    return await self.async_step_experimental()
-                return self._finish({})
+                    CONF_GALLERY_COUNT: int(user_input[CONF_GALLERY_COUNT]),
+                })
 
         r_choices = _reolink_choices(self.hass)
         r_valid = {x["value"] for x in r_choices}
@@ -251,8 +258,10 @@ class ReolinkManagerOptionsFlow(OptionsFlow):
                     CONF_EVENTS_ENABLED, default=opts.get(CONF_EVENTS_ENABLED, True)
                 ): BooleanSelector(),
                 vol.Required(
-                    CONF_EXPERIMENTAL_ENABLED, default=opts.get(CONF_EXPERIMENTAL_ENABLED, False)
-                ): BooleanSelector(),
+                    CONF_GALLERY_COUNT, default=opts.get(CONF_GALLERY_COUNT, DEFAULT_GALLERY_COUNT)
+                ): NumberSelector(
+                    NumberSelectorConfig(min=1, max=GALLERY_MAX_COUNT, step=1, mode=NumberSelectorMode.BOX)
+                ),
             }
         )
         return self.async_show_form(
@@ -262,53 +271,17 @@ class ReolinkManagerOptionsFlow(OptionsFlow):
             description_placeholders={
                 "version": VERSION,
                 "update_info": _update_info(self.hass, entry),
+                **_links(),
             },
         )
 
-    async def async_step_experimental(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Zweiter Schritt, nur bei eingeschaltetem Hauptschalter."""
-        opts = self.config_entry.options
-        if user_input is not None:
-            return self._finish(
-                {
-                    CONF_EXPERIMENTAL_FEATURES: [
-                        f for f in user_input.get(CONF_EXPERIMENTAL_FEATURES, []) if f in EXPERIMENTAL_FEATURES
-                    ],
-                    CONF_GALLERY_COUNT: int(user_input[CONF_GALLERY_COUNT]),
-                }
-            )
-        schema = vol.Schema(
-            {
-                vol.Optional(
-                    CONF_EXPERIMENTAL_FEATURES,
-                    default=[f for f in opts.get(CONF_EXPERIMENTAL_FEATURES, []) if f in EXPERIMENTAL_FEATURES],
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(EXPERIMENTAL_FEATURES),
-                        multiple=True,
-                        mode=SelectSelectorMode.LIST,
-                        translation_key="experimental_features",
-                    )
-                ),
-                vol.Required(
-                    CONF_GALLERY_COUNT, default=opts.get(CONF_GALLERY_COUNT, DEFAULT_GALLERY_COUNT)
-                ): NumberSelector(
-                    NumberSelectorConfig(min=1, max=GALLERY_MAX_COUNT, step=1, mode=NumberSelectorMode.BOX)
-                ),
-            }
-        )
-        return self.async_show_form(step_id="experimental", data_schema=schema)
-
-    def _finish(self, experimental: dict[str, Any]) -> ConfigFlowResult:
-        """Gespeicherte experimentelle Werte bleiben erhalten, auch bei ausgeschaltetem Hauptschalter."""
+    def _finish(self, base: dict[str, Any]) -> ConfigFlowResult:
+        """Push-Einstellungen aus der Karte und alte Werte bleiben erhalten."""
         old = self.config_entry.options
         kept = {
             key: old[key]
             for key in (
                 CONF_EXPERIMENTAL_FEATURES,
-                CONF_GALLERY_COUNT,
                 CONF_PUSH_TARGETS,
                 CONF_PUSH_DETECTIONS,
                 CONF_PUSH_COOLDOWN,
@@ -316,4 +289,4 @@ class ReolinkManagerOptionsFlow(OptionsFlow):
             )
             if key in old
         }
-        return self.async_create_entry(title="", data={**kept, **self._base, **experimental})
+        return self.async_create_entry(title="", data={**kept, **base})

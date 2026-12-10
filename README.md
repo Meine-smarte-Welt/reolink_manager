@@ -1,6 +1,13 @@
 | 🇩🇪<br>**Deutsch** | [🇬🇧<br>**English**](README.en.md) | [🇳🇱<br>**Nederlands**](README.nl.md) |
 |:-:|:-:|:-:|
 
+[![YouTube abonnieren](https://img.shields.io/badge/YouTube-Abonnieren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Folgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Folgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Folgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lesen-3b6642)](https://meinesmartewelt.de)
+[![Unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![Reolink Manager](docs/images/reolink_manager.webp)
 
 # Reolink Manager
@@ -11,7 +18,7 @@ Reolink Manager ist eine Ergänzung für Home Assistant. Sie legt sich über die
 
 Der Manager liest nur die Geräte, Entitäten und Zustände, die die Reolink-Integration schon liefert. Er spricht **nicht selbst mit den Kameras**. Dadurch werden Akku-Kameras (z. B. Argus) nicht zusätzlich geweckt.
 
-> **Wichtig, Version 0.0.4:** Übersicht, Sensoren und Ereignisse hat Thorsten mit 0.0.1 auf seiner Installation bestätigt, sie sind **immer aktiv**. Live-Bild, Galerie, Push, Steuerung, PTZ und Aktualisieren/Wecken sind **ungeprüft** und standardmäßig **ausgeblendet** (siehe [Experimentelle Funktionen](#experimentelle-funktionen)). Alles Neue in 0.0.4 wurde noch nicht an echten Kameras oder Smartphones getestet. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md).
+> **Wichtig, Version 0.0.5:** Übersicht, Sensoren und Ereignisse hat Thorsten mit 0.0.1 auf seiner Installation bestätigt. Alle anderen Funktionen (Live-Bild, Galerie, Push, Steuerung, PTZ, Aktualisieren/Wecken und alles aus 0.0.4 und 0.0.5) sind **experimentell, aber ab jetzt immer aktiv und sichtbar**. Sie tragen in der Karte das Zeichen „Experimentell“. Nichts davon wurde bisher an echten Kameras oder Smartphones bestätigt. Details in [EXPERIMENTELL.md](EXPERIMENTELL.md).
 
 ## Funktionsumfang
 
@@ -25,17 +32,28 @@ Der Manager liest nur die Geräte, Entitäten und Zustände, die die Reolink-Int
 | Steuerung | Aufklapp-Menü je Gerät: Privatmodus, Aufnahme, Push, Szene des Hubs; im Popup zusätzlich Sirene, Licht (schreibt) | `controls` |
 | Galerie | Aufnahmen je Kamera als Aufklapp-Menü, niedrige Auflösung aus dem Medienbrowser, Anzahl in den Optionen, Abspielen im Overlay, HD-Download; auch als Aufklapp-Menü im Popup | `gallery` |
 | Hub | Home Hub mit Anzahl der verbundenen Geräte und Szene | immer |
-| Zahnrad | Version, Status der Reolink-Integration, Auswahl, Optionen, Wartung, Ereignisprotokoll, Experimentell | immer |
+| Zahnrad | Version, Status der Reolink-Integration, Auswahl, Optionen, Wartung, Ereignisprotokoll, Push, Rückmeldung und Wunsch, Liste der experimentellen Funktionen, Meine smarte Welt | immer |
 
 Immer aktiv (geprüft): die Kategorien oben, Übersichts-Sensoren (`sensors`) und Ereignisse auf dem Home-Assistant-Bus (`events`).
 
-Experimentell: Live-Bild im Popup (`live`), Galerie (`gallery`), Push-Nachrichten mit Bild bei Erkennung (`push`), PTZ-Steuerung (`ptz`), Aktualisieren/Wecken (`refresh`) und Steuerung (`controls`).
+Experimentell, aber immer aktiv: Live-Bild im Popup (`live`), Galerie (`gallery`), Push-Nachrichten mit Bild bei Erkennung (`push`), PTZ-Steuerung (`ptz`), Aktualisieren/Wecken (`refresh`) und Steuerung (`controls`).
 
 Das Kamera-Popup hat jetzt einen sichtbaren Scrollbalken. Mit `live` zeigt es oben sofort ein Standbild; ein Knopf startet den Live-Stream, und das Drücken der PTZ-Steuerung schaltet automatisch auf den Stream. Die PTZ-Pfeile bewegen die Kamera nur, solange du sie gedrückt hältst; die Geschwindigkeit wählst du über dem Steuerkreuz.
 
 Die Geräteauswahl in den Optionen bestimmt, welche Kameras, Hubs und Gongs überhaupt erscheinen. Pro Kategorie gibt es in der Karte einen eigenen Schalter.
 
-## Neu in 0.0.4
+## Neu in 0.0.5
+
+- **Schnellere Aktualisierung:** Bei einer Bewegung oder einem neuen Akkustand baut der Manager nur noch das betroffene Gerät neu auf und schickt der Karte nur diese Änderung. Bisher wurde bei jeder Zustandsänderung alles neu berechnet und der komplette Stand an jede offene Karte geschickt, bis zu zweimal pro Sekunde. In einem Test mit 16 Kameras sank die Datenmenge je Meldung von etwa 18 KB auf etwa 1 KB
+- Bei Dauerbewegung gehen höchstens einmal pro Sekunde Änderungen an die Karten. Ändert sich an der Anzeige nichts (z. B. nur ein Attribut), wird gar nichts gesendet
+- Änderungen an Geräten und Entitäten **anderer** Integrationen lösen kein neues Einlesen der Reolink-Geräte mehr aus (bisher nach jeder Registeränderung in Home Assistant)
+- Die Karte zeichnet neue Daten höchstens einmal pro Bildschirmbild und gar nicht, solange der Browser-Tab im Hintergrund ist. Das offene Popup lädt seine Details nur nach, wenn sich dieses Gerät geändert hat
+- **Experimentelle Funktionen sind immer aktiv und sichtbar.** Hauptschalter und Einzelschalter in den Optionen sowie `show_experimental` in der Karte entfallen. Gespeicherte Werte stören nicht
+- An jeder experimentellen Stelle steht das Zeichen **„Experimentell“**. Beim Darüberfahren (am Handy: Antippen) werden daraus ✓ (funktioniert) und ✕ (Fehler melden). Nach einer Rückmeldung verschwindet das Zeichen an dieser Stelle bis zur nächsten Version
+- Neue Bereiche in den Einstellungen der Karte: **Rückmeldung und Wunsch**, die **Liste aller experimentellen Funktionen** und **Meine smarte Welt**
+- Optionen: Die Anzahl der Galerie-Videos steht jetzt direkt im ersten Schritt
+
+### Zuvor in 0.0.4
 
 - Neues Icon: deine hochgeladenen Icons sind jetzt die Integrations-Icons (`brand/`), dazu eine SVG-Fassung (`docs/images/icon.svg`)
 - Icon vor dem Titel der Karte: über `show_icon` ein- und ausschaltbar, über `icon` frei wählbar (leer = farbiges Reolink-Logo). Zusätzlich registriert die Karte ein Icon-Set: `reolink_manager:logo` (einfarbig) lässt sich überall in Home Assistant als Icon verwenden
@@ -81,18 +99,17 @@ Danach: Einstellungen → Geräte & Dienste → Integration hinzufügen → **Re
 
 1. Reolink-Einträge auswählen, die der Manager beobachten soll.
 2. Unter *Konfigurieren* die Geräte wählen (leer = alle), Erkennungsarten, Batterie-Schwellen (Standard niedrig 30 %, kritisch 15 %), Offline-Verzögerung (Standard 120 s) und ob Ereignisse gesendet werden.
-3. Für Experimentelles: *Experimentelle Funktionen anzeigen* einschalten und die gewünschten Funktionen ankreuzen. Danach folgt ein zweiter Schritt mit der Einstellung für die Galerie.
-4. **Galerie:** Anzahl der Videos je Kamera (Standard 5). Die Karte lädt erst beim Aufklappen und nimmt die niedrige Auflösung.
-5. **Push:** Funktion `push` einschalten. Smartphones (`notify.mobile_app_…`, mehrere möglich), Erkennungsarten (Standard Person) und Sperrzeit (Standard 60 s) wählst du in der Karte unter *Einstellungen* → *Push-Nachrichten*, dort gibt es auch eine Test-Nachricht. Das Dashboard „Reolink Manager“ mit der Karte legt die Integration selbst an (nur wenn Lovelace im Speichermodus läuft). Ein Tipp auf die Nachricht öffnet es, und die Karte zeigt das Live-Bild der Kamera.
+3. Experimentelle Funktionen musst du nicht mehr einschalten, sie sind seit 0.0.5 immer aktiv und in der Karte gekennzeichnet.
+4. **Galerie:** Anzahl der Videos je Kamera (Standard 5), direkt im ersten Schritt von *Konfigurieren*. Die Karte lädt erst beim Aufklappen und nimmt die niedrige Auflösung.
+5. **Push:** Smartphones (`notify.mobile_app_…`, mehrere möglich), Erkennungsarten (Standard Person) und Sperrzeit (Standard 60 s) wählst du in der Karte unter *Einstellungen* → *Push-Nachrichten*, dort gibt es auch eine Test-Nachricht. Das Dashboard „Reolink Manager“ mit der Karte legt die Integration selbst an (nur wenn Lovelace im Speichermodus läuft). Ein Tipp auf die Nachricht öffnet es, und die Karte zeigt das Live-Bild der Kamera.
 
-Die Karte wird automatisch als Lovelace-Ressource eingetragen (im YAML-Modus muss `/reolink_manager_files/reolink-manager-card.js?v=0.0.4` als Modul-Ressource von Hand ergänzt werden).
+Die Karte wird automatisch als Lovelace-Ressource eingetragen (im YAML-Modus muss `/reolink_manager_files/reolink-manager-card.js?v=0.0.5` als Modul-Ressource von Hand ergänzt werden).
 
 ## Die Karte
 
 ```yaml
 type: custom:reolink-manager-card
 title: Reolink Manager
-show_experimental: true
 default_tab: cameras
 ```
 
@@ -100,7 +117,6 @@ Alle Optionen lassen sich im grafischen Editor einstellen. Wichtige Schlüssel:
 
 | Schlüssel | Bedeutung | Standard |
 |---|---|---|
-| `show_experimental` | Experimentelle Funktionen in dieser Karte anzeigen | `false` |
 | `show_cameras`, `show_battery`, `show_detections`, `show_updates`, `show_storage`, `show_gallery`, `show_controls`, `show_hub` | Kategorie anzeigen | `true` |
 | `live_auto` | Standbild beim Öffnen des Popups sofort laden (aus = nur per Knopf, schont Akku-Kameras) | `true` |
 | `show_icon` | Icon vor dem Titel anzeigen | `true` |
@@ -111,7 +127,7 @@ Alle Optionen lassen sich im grafischen Editor einstellen. Wichtige Schlüssel:
 | `read_only` | Alle Bedienelemente ausblenden | `false` |
 | `entry_id` | Nur bei mehreren Reolink-Manager-Einträgen | leer |
 
-Ohne eingeschaltete experimentelle Funktionen zeigt die Karte die geprüften Kategorien (Kameras, Batterie, Erkennungen, Updates, Speicher, Hub) und das Zahnrad.
+Die Karte zeigt die geprüften Kategorien (Kameras, Batterie, Erkennungen, Updates, Speicher, Hub), die experimentellen Tabs Galerie und Steuerung (gekennzeichnet) und das Zahnrad.
 
 ## Farben
 
@@ -157,7 +173,7 @@ Die Version steht im Zahnrad der Karte (App-Version), oben im Karten-Editor und 
 
 ## Experimentelle Funktionen
 
-Seit 0.0.2 sind Live-Bild, Galerie, Push, Steuerung, PTZ und Aktualisieren/Wecken ungeprüft. Es gibt einen Hauptschalter (Optionen: *Experimentelle Funktionen anzeigen*, Karte: `show_experimental`) und je Funktion einen eigenen Schalter. Solange er aus ist, zeigt die Karte nichts davon, das Backend führt keine Aktionen aus, sendet keine Ereignisse und legt keine Sensoren an. Welche Funktion was bedeutet und wie du sie prüfst, steht in [EXPERIMENTELL.md](EXPERIMENTELL.md).
+Seit 0.0.5 sind alle experimentellen Funktionen **immer aktiv**. Es gibt keinen Schalter mehr, der sie ausblendet. An jeder Stelle, an der du so eine Funktion bedienst, steht das Zeichen „Experimentell“. Fahr mit der Maus darüber (am Handy antippen) und wähle ✓, wenn sie bei dir funktioniert, oder ✕, wenn nicht. Gesendet wird erst nach deinem Klick auf „Senden“ bzw. „Absenden“. Die vollständige Liste steht in der Karte unter *Einstellungen → Experimentell* und in [EXPERIMENTELL.md](EXPERIMENTELL.md). Was ändert, löscht oder sendet, bleibt Administratoren vorbehalten und braucht bei Sirene und Wecken zwei Klicks.
 
 ## Sicherheit
 
@@ -166,6 +182,18 @@ Seit 0.0.2 sind Live-Bild, Galerie, Push, Steuerung, PTZ und Aktualisieren/Wecke
 - Texte in der Karte werden maskiert, Farbwerte laufen über eine Allowlist.
 - Riskante Aktionen (Sirene, Wecken) brauchen zwei Klicks.
 - Der Manager verbindet sich nur mit GitHub (Versionsprüfung). Keine Zugangsdaten, keine Kamera-Zugriffe. Die Diagnose ist anonymisiert.
+
+## Datenschutz
+
+- Die Rückmeldeknöpfe (✓, ✕, *Rückmeldung geben*, *Wunsch vorschlagen*) senden nur nach deinem Klick an [feedback.meinesmartewelt.de](https://feedback.meinesmartewelt.de/). Übertragen werden Projekt, Version, Funktion und die Home-Assistant-Version, keine Namen, Entitäts-IDs, Adressen oder Protokolle.
+- Das Popup lädt erst nach einem Klick die Seite auf feedback.meinesmartewelt.de. Dort kannst du Bilder anhängen. Individuelle Hilfe gibt es über das Ticketsystem: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
+- Welche Funktionen du schon bewertet hast, speichert die Karte in deinen Home-Assistant-Benutzerdaten (nur in deiner Installation).
+
+## Meine smarte Welt
+
+[YouTube](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1) · [Facebook](https://www.facebook.com/meinesmartewelt) · [Instagram](https://www.instagram.com/meinesmartewelt) · [TikTok](https://www.tiktok.com/@meinesmartewelt) · [GitHub](https://github.com/meine-smarte-welt) · [Blog](https://meinesmartewelt.de) · [Ticketsystem](https://meinesmartewelt.de/meine-tickets) · [Unterstützen](https://meinesmartewelt.de/linktree)
+
+Folgen unterstützt meine Arbeit. Alle Funktionen bleiben ohne Abo, Folgen oder Spende nutzbar.
 
 ## Bekannte Einschränkungen
 
@@ -189,7 +217,8 @@ Seit 0.0.2 sind Live-Bild, Galerie, Push, Steuerung, PTZ und Aktualisieren/Wecke
 ## Fehlerbehebung
 
 - **Karte nicht gefunden:** Browser-Cache leeren (Strg+F5), prüfen, ob die Ressource `/reolink_manager_files/reolink-manager-card.js` eingetragen ist.
-- **Kamera-Popup zeigt kein Live-Bild:** Funktion `live` in den Optionen und `show_experimental` in der Karte einschalten.
+- **Kamera-Popup zeigt kein Live-Bild:** Ist die Kamera-Entität in der Reolink-Integration aktiviert (*Fließend*/Sub-Stream reicht)? Bei Akku-Kameras dauert das erste Bild länger.
+- **Streams ruckeln oder brechen ab (auch in anderen Karten):** Das liegt nicht am Manager, er zeigt nur die Kamera-Entität der Reolink-Integration. Hilfreich sind: den Sub-Stream (*Fließend*) statt *Klar* verwenden, in den Optionen der Reolink-Integration das Protokoll wechseln (RTSP, RTMP oder FLV), den Hauptstream der Kamera auf H.264 statt H.265 stellen, WLAN-Signal prüfen und bei vielen Kameras im Home Hub die Bitrate senken. Ein Google Coral beschleunigt nur die Objekterkennung in Frigate, nicht das Anzeigen von Streams.
 - **Keine Push-Nachricht:** Funktion `push`, mindestens ein Smartphone und eine Erkennungsart wählen. Im Zahnrad die Test-Nachricht senden, dann Sperrzeit prüfen.
 - **Keine Geräte:** Ist der Reolink-Eintrag geladen? Im Zahnrad steht sein Status. Dann *Geräte neu einlesen*.
 - **Diagnose:** Einstellungen → Geräte & Dienste → Reolink Manager → Diagnose herunterladen (anonymisiert).
@@ -198,7 +227,8 @@ Seit 0.0.2 sind Live-Bild, Galerie, Push, Steuerung, PTZ und Aktualisieren/Wecke
 
 | Version | Änderung |
 |---|---|
-| **0.0.4** | Neues Icon und Icon-Set, Speicher-Kategorie repariert, Steuerung als eigene Ansicht, Popup mit PTZ unter dem Live-Bild und Firmware am Ende, Galerie im Popup mit HD-Download, Push-Tipp öffnet bei späterem Aufruf die Aufnahme, Reolink-Einträge nachträglich abwählbar. |
+| **0.0.5** | Schnellere Aktualisierung (nur geänderte Geräte, gedrosselt, kein Neueinlesen bei fremden Registeränderungen), experimentelle Funktionen immer aktiv mit Rückmeldeknöpfen, neue Einstellungsbereiche Rückmeldung, Experimentell-Liste und Meine smarte Welt. |
+| 0.0.4 | Neues Icon und Icon-Set, Speicher-Kategorie repariert, Steuerung als eigene Ansicht, Popup mit PTZ unter dem Live-Bild und Firmware am Ende, Galerie im Popup mit HD-Download, Push-Tipp öffnet bei späterem Aufruf die Aufnahme, Reolink-Einträge nachträglich abwählbar. |
 | 0.0.3 | PTZ nur bei gedrückter Taste mit Geschwindigkeit, Push-Einstellungen in der Karte, Dashboard und Lovelace-Ressource automatisch. |
 | 0.0.2 | Popup mit Scrollbalken, Live-Bild, Galerie, Push-Nachrichten. Übersicht, Sensoren, Ereignisse geprüft und immer aktiv. |
 | 0.0.1 | Erste Veröffentlichung. Alles experimentell. |
@@ -211,11 +241,11 @@ Python-, JavaScript- und YAML-Dateien tragen in der ersten Zeile einen SHA-256-H
 |---|---|
 | `hacs.json` | `4e05738d8be8aa023f7d922544ed51f3aefbd0bb5fe89f9b7573e637c505d5ad` |
 | `custom_components/reolink_manager/icons.json` | `b67ca9f86968bb7b07e93637b107963721a319cbc429b4c3bc4c9a9bc039f49a` |
-| `custom_components/reolink_manager/manifest.json` | `046822af8e0a7b71f4f36945bf50eaa087c35ff8aea1d6ad38794b5f199d154f` |
-| `custom_components/reolink_manager/strings.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/de.json` | `462f8f0c35be2b14cb29202420fcee2ed0160704381b49fb1fc28bda2b271246` |
-| `custom_components/reolink_manager/translations/en.json` | `e14b6b80dec6fa8a37e304fcd5233c9aadad39052ea5e91b58ffe683c29fbd2d` |
-| `custom_components/reolink_manager/translations/nl.json` | `a55ac8867f33b9f8af78e0d3c1ae85fd6eed50118bff256da4f70a468b725637` |
+| `custom_components/reolink_manager/manifest.json` | `b1c7fc6127492ec6e848ea4b6250047c29ae8ca8993b1f6df89933780729a017` |
+| `custom_components/reolink_manager/strings.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/de.json` | `728b21982112b6c9e6bd3b12974f299d61d02034156197fc102b2c0b2915d80a` |
+| `custom_components/reolink_manager/translations/en.json` | `24e6c646a756921deeb2743bce7bdef7f8045e5d7eba8c6a2273e706cb0bc1aa` |
+| `custom_components/reolink_manager/translations/nl.json` | `4f1d205c597a9c8728286e32858db7de862e8a767081293923fae16d4e9ef836` |
 
 ## Lizenz
 
